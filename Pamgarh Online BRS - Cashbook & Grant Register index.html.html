@@ -1,0 +1,2481 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pamgarh Online BRS - Cashbook &amp; Grant Register</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & OFFICIAL MUNICIPAL OFFICE PALETTE
+       ========================================================================= */
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-soft: #f8fafc;
+      --navy: #1b365d;
+      --slate-blue: #2c5282;
+      --accent-soft: #e8eff7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --credit: #15803d;
+      --credit-bg: #dcfce7;
+      --debit: #b91c1c;
+      --debit-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --radius: 10px;
+      --shadow: 0 2px 8px rgba(27, 54, 93, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", "Noto Sans Devanagari", "Nirmala UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nowrap {
+      white-space: nowrap;
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    /* =========================================================================
+       2. OFFICIAL HEADER & LAYOUT
+       ========================================================================= */
+    .app-header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--slate-blue) 100%);
+      color: var(--bg-surface);
+      padding: 16px 20px;
+      border-bottom: 3px solid #eab308;
+      box-shadow: 0 3px 10px rgba(27, 54, 93, 0.16);
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .emblem-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .office-title {
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--bg-surface);
+    }
+
+    .district-line {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fde68a;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .subtitle-line {
+      font-size: 12.5px;
+      color: #e2e8f0;
+      margin-top: 3px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .main-shell {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 20px 28px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* =========================================================================
+       3. CONTROLS, BUTTONS, CARDS & KPIs
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-soft);
+      border-color: var(--slate-blue);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: var(--bg-surface);
+      border-color: var(--navy);
+    }
+
+    .btn-primary:hover {
+      background: var(--slate-blue);
+    }
+
+    .btn-credit {
+      background: var(--credit);
+      color: var(--bg-surface);
+      border-color: var(--credit);
+    }
+
+    .btn-credit:hover {
+      background: #166534;
+    }
+
+    .btn-debit {
+      background: var(--debit);
+      color: var(--bg-surface);
+      border-color: var(--debit);
+    }
+
+    .btn-debit:hover {
+      background: #991b1b;
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--bg-surface);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .fy-strip {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .fy-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fy-badge {
+      background: var(--accent-soft);
+      color: var(--navy);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--slate-blue);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-card.credit {
+      border-top-color: var(--credit);
+    }
+
+    .kpi-card.debit {
+      border-top-color: var(--debit);
+    }
+
+    .kpi-card.closing {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--slate-blue) 100%);
+      color: var(--bg-surface);
+      border-color: var(--navy);
+      border-top-color: #eab308;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .kpi-card.closing .kpi-label {
+      color: #e2e8f0;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text-main);
+    }
+
+    .kpi-card.credit .kpi-value {
+      color: var(--credit);
+    }
+
+    .kpi-card.debit .kpi-value {
+      color: var(--debit);
+    }
+
+    .kpi-card.closing .kpi-value {
+      color: var(--bg-surface);
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .kpi-card.closing .kpi-sub {
+      color: #fde68a;
+    }
+
+    .tabs-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 170px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--bg-soft);
+      color: var(--navy);
+      border-color: var(--border);
+    }
+
+    .tab-btn.active {
+      background: var(--navy);
+      color: var(--bg-surface);
+      border-color: var(--navy);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 13px 16px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.span-2 {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 640px) {
+      .form-group.span-2 {
+        grid-column: span 1;
+      }
+    }
+
+    label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--slate-blue);
+      box-shadow: 0 0 0 3px rgba(44, 82, 130, 0.14);
+    }
+
+    .filter-bar {
+      padding: 12px 16px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       4. TABLES, BADGES, MASTERS & FEEDBACK
+       ========================================================================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background: var(--navy);
+      color: var(--bg-surface);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border: 1px solid #334e75;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      vertical-align: middle;
+    }
+
+    tr:nth-child(even) td {
+      background: var(--bg-soft);
+    }
+
+    tr:hover td {
+      background: var(--accent-soft);
+    }
+
+    tfoot td {
+      background: #e2e8f0;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 9px 10px;
+      border: 1px solid var(--border-strong);
+      border-top: 2px solid var(--navy);
+    }
+
+    .credit-txt {
+      color: var(--credit);
+      font-weight: 700;
+    }
+
+    .debit-txt {
+      color: var(--debit);
+      font-weight: 700;
+    }
+
+    .bal-col {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .badge-ok {
+      background: var(--credit-bg);
+      color: var(--credit);
+      border-color: #86efac;
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: #fcd34d;
+    }
+
+    .badge-danger {
+      background: var(--debit-bg);
+      color: var(--debit);
+      border-color: #fca5a5;
+    }
+
+    .badge-neutral {
+      background: #e2e8f0;
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .prog-wrap {
+      width: 82px;
+      height: 8px;
+      background: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    .prog-bar {
+      height: 100%;
+      background: var(--slate-blue);
+    }
+
+    .prog-bar.over {
+      background: var(--debit);
+    }
+
+    .masters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .master-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .master-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .master-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .master-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .inline-add {
+      display: flex;
+      gap: 8px;
+    }
+
+    .status-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+
+    .status-banner.show {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-banner.ok {
+      background: var(--credit-bg);
+      color: var(--credit);
+      border-color: #86efac;
+    }
+
+    .status-banner.err {
+      background: var(--debit-bg);
+      color: var(--debit);
+      border-color: #fca5a5;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--navy);
+      border-radius: 12px;
+      max-width: 450px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .print-signs {
+      display: none;
+    }
+
+    .app-footer {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       5. A4 PRINT STYLES
+       ========================================================================= */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+
+      body {
+        background: var(--bg-page) !important;
+        color: var(--text-main) !important;
+      }
+
+      .no-print,
+      .tabs-bar,
+      .filter-bar,
+      .toolbar-actions,
+      .app-footer {
+        display: none !important;
+      }
+
+      .app-header {
+        background: linear-gradient(135deg, var(--navy) 0%, var(--slate-blue) 100%) !important;
+        color: var(--bg-surface) !important;
+        box-shadow: none;
+        padding: 10px 14px;
+      }
+
+      .office-title {
+        color: var(--bg-surface) !important;
+        font-size: 18px;
+      }
+
+      .district-line {
+        display: block !important;
+        color: #fde68a !important;
+        font-size: 13px;
+      }
+
+      .card,
+      .fy-strip,
+      .kpi-card {
+        background: var(--bg-surface) !important;
+        border: 1px solid var(--border) !important;
+        box-shadow: none;
+      }
+
+      .kpi-card.closing {
+        background: var(--navy) !important;
+        color: var(--bg-surface) !important;
+      }
+
+      .tab-panel.active {
+        display: flex !important;
+      }
+
+      th {
+        background: var(--navy) !important;
+        color: var(--bg-surface) !important;
+        border: 1px solid #334e75 !important;
+        padding: 6px 7px !important;
+        font-size: 11px !important;
+      }
+
+      td {
+        border: 1px solid var(--border) !important;
+        padding: 5px 7px !important;
+        font-size: 11px !important;
+      }
+
+      tfoot td {
+        background: #e2e8f0 !important;
+        color: var(--navy) !important;
+        border: 1px solid var(--border-strong) !important;
+      }
+
+      .print-signs {
+        display: flex !important;
+        justify-content: space-between;
+        margin-top: 40px;
+        padding: 0 36px;
+        page-break-inside: avoid;
+      }
+
+      .sign-box {
+        text-align: center;
+        border-top: 1.5px solid var(--navy);
+        padding-top: 6px;
+        width: 250px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-main);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div id="confirmTitle" class="modal-title">पुष्टि करें</div>
+      <div id="confirmDesc" class="modal-desc">क्या आप वाकई यह कार्रवाई करना चाहते हैं?</div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeConfirmModal()">रद्द करें</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-debit">हाँ, पुष्टि करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Modal -->
+  <div id="renameModal" class="modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div id="renameTitle" class="modal-title">नाम बदलें</div>
+      <div class="modal-desc">नया नाम दर्ज करें — सभी पुरानी प्रविष्टियों में भी यह नाम स्वतः अपडेट हो जाएगा।</div>
+      <input type="text" id="renameInput" placeholder="नया नाम दर्ज करें..." />
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeRenameModal()">रद्द करें</button>
+        <button type="button" id="renameSaveBtn" class="btn btn-primary">नाम सेव करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen & Print Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <div class="emblem-box" aria-label="छत्तीसगढ़ शासन का राजकीय प्रतीक चिन्ह">
+          <img src="https://www.cgstate.gov.in/user-assets/images/cg-logo.png" alt="छत्तीसगढ़ शासन का राजकीय प्रतीक चिन्ह" style="width:64px;height:64px;object-fit:contain;background:#fff;border-radius:50%;padding:2px;" />
+        </div>
+        <div>
+          <h1 class="office-title">कार्यालय नगर पंचायत पामगढ़</h1>
+          <span class="district-line">जिला - जांजगीर-चांपा (छ.ग.)</span>
+          <p class="subtitle-line">अनुदान प्राप्ति, स्वयं की आय, चेक भुगतान एवं मासिक क्लोजिंग रजिस्टर</p>
+        </div>
+      </div>
+
+      <div class="toolbar-actions no-print">
+        <button type="button" class="btn btn-credit" onclick="exportCSV()">📥 CSV डाउनलोड</button>
+        <button type="button" class="btn btn-glass" onclick="exportJSON()">💾 JSON बैकअप</button>
+        <label class="btn btn-glass" style="cursor:pointer;">
+          📂 JSON रीस्टोर
+          <input type="file" id="jsonRestoreInput" accept=".json" style="display:none;" onchange="importJSON(event)" />
+        </label>
+        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ प्रिंट (A4)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-shell">
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="status-banner no-print" role="status" aria-live="polite">
+      <span id="statusText"></span>
+      <button type="button" class="btn btn-sm" onclick="hideBanner()">✕</button>
+    </div>
+
+    <!-- Financial Year Selector Strip -->
+    <section class="fy-strip">
+      <div class="fy-controls">
+        <span class="fy-badge">FY 2020-21 – 2028-29+</span>
+        <label for="fySelect" style="margin:0;">वित्तीय वर्ष चुनें:</label>
+        <select id="fySelect" onchange="onFyChange()" style="width:auto;min-width:240px;"></select>
+      </div>
+      <div id="fyActiveLabel" style="font-size:13px;font-weight:700;color:#1b365d;">
+        चयनित अवधि: FY 2026-27 (अप्रैल 2026 – मार्च 2027)
+      </div>
+    </section>
+
+    <!-- KPI Summary Row -->
+    <section class="kpi-grid" aria-label="Summary KPIs">
+      <div class="kpi-card">
+        <div class="kpi-label">प्रारंभिक शेष (Opening Balance)</div>
+        <div id="kpiOpening" class="kpi-value tabular">₹0.00</div>
+        <div id="kpiOpeningSub" class="kpi-sub">अवधि प्रारंभ शेष</div>
+      </div>
+      <div class="kpi-card credit">
+        <div class="kpi-label">कुल अनुदान एवं आय (Credits)</div>
+        <div id="kpiCredits" class="kpi-value tabular">₹0.00</div>
+        <div id="kpiCreditsSub" class="kpi-sub">0 प्राप्ति प्रविष्टियाँ</div>
+      </div>
+      <div class="kpi-card debit">
+        <div class="kpi-label">कुल चेक एवं निकासी (Debits)</div>
+        <div id="kpiDebits" class="kpi-value tabular">₹0.00</div>
+        <div id="kpiDebitsSub" class="kpi-sub">0 भुगतान प्रविष्टियाँ</div>
+      </div>
+      <div class="kpi-card closing">
+        <div class="kpi-label">क्लोजिंग बैलेंस (Closing Balance)</div>
+        <div id="kpiClosing" class="kpi-value tabular">₹0.00</div>
+        <div id="kpiClosingSub" class="kpi-sub">चयनित अवधि शुद्ध शेष</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-bar no-print" aria-label="Sections">
+      <button type="button" class="tab-btn active" id="tab-register" onclick="switchTab('register')">📒 दैनिक रोकड़ बही</button>
+      <button type="button" class="tab-btn" id="tab-monthly" onclick="switchTab('monthly')">📅 मासिक क्लोजिंग</button>
+      <button type="button" class="tab-btn" id="tab-schemes" onclick="switchTab('schemes')">🏛️ योजना / मदवार शेष</button>
+      <button type="button" class="tab-btn" id="tab-brs" onclick="switchTab('brs')">🏦 बैंक मिलान (BRS)</button>
+      <button type="button" class="tab-btn" id="tab-masters" onclick="switchTab('masters')">⚙️ मास्टर सेटिंग्स</button>
+    </nav>
+
+    <!-- TAB 1: DAILY CASHBOOK REGISTER -->
+    <section id="panel-register" class="tab-panel active">
+      <div class="card no-print">
+        <div class="card-head">
+          <div>
+            <h2 id="formHeading" class="card-title">नई रोकड़ बही प्रविष्टि (New Entry)</h2>
+            <p class="card-sub">किसी भी वर्ष व दिनांक की प्रविष्टि करें — Grant Receipt पर Letter No. &amp; Date, Own Revenue पर Rasid No. &amp; Date, तथा Cheque Payment पर Cheque No. &amp; Date दिखेंगे।</p>
+          </div>
+          <button type="button" id="cancelEditBtn" class="btn btn-sm" style="display:none;" onclick="resetEntryForm()">✕ संपादन रद्द करें</button>
+        </div>
+
+        <div class="card-body">
+          <form id="entryForm" onsubmit="saveEntry(event)">
+            <input type="hidden" id="editEntryId" value="" />
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="entryDate">दिनांक (Entry Date - Any Year) *</label>
+                <input type="date" id="entryDate" required />
+              </div>
+
+              <div class="form-group">
+                <label for="entryType">लेन-देन प्रकार (Transaction Type) *</label>
+                <select id="entryType" onchange="updateDynamicFields()" required>
+                  <option value="Grant Receipt">Grant Receipt</option>
+                  <option value="Own Revenue">Own Revenue</option>
+                  <option value="Cheque Payment">Cheque Payment</option>
+                  <option value="Opening Balance">Opening Balance</option>
+                  <option value="Bank Interest">Bank Interest</option>
+                  <option value="Contra / Transfer">Contra / Transfer</option>
+                </select>
+              </div>
+
+              <!-- Dynamic Reference Number Field -->
+              <div class="form-group">
+                <label id="refNoLabel" for="refNoInput">Letter No. *</label>
+                <input type="text" id="refNoInput" placeholder="पत्र क्रमांक दर्ज करें..." />
+              </div>
+
+              <!-- Dynamic Reference Date Field -->
+              <div class="form-group">
+                <label id="refDateLabel" for="refDateInput">Letter Date *</label>
+                <input type="date" id="refDateInput" />
+              </div>
+
+              <div class="form-group">
+                <label for="entryBank">बैंक खाता (Bank Account) *</label>
+                <select id="entryBank" required></select>
+              </div>
+
+              <div class="form-group">
+                <label for="entryScheme">योजना / अनुदान मद (Scheme / Grant Head) *</label>
+                <select id="entryScheme" required></select>
+              </div>
+
+              <div class="form-group">
+                <label for="entryAmount">राशि ₹ (Amount) *</label>
+                <input type="number" id="entryAmount" step="0.01" min="0.01" required placeholder="0.00" />
+              </div>
+
+              <div class="form-group">
+                <label id="statusLabel" for="entryStatus">स्थिति (Status)</label>
+                <select id="entryStatus">
+                  <option value="Cleared">Cleared</option>
+                  <option value="Issued (Unpresented)">Issued (Unpresented)</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </div>
+
+              <div class="form-group span-2">
+                <label for="entryParticulars">विवरण / कार्य / पार्टी का नाम (Particulars) *</label>
+                <input type="text" id="entryParticulars" required placeholder="अनुदान आदेश / रसीद विवरण / कार्य या पार्टी का नाम लिखें..." />
+              </div>
+
+              <div class="form-group" style="justify-content:flex-end;">
+                <button type="submit" id="submitEntryBtn" class="btn btn-primary" style="height:38px;">+ प्रविष्टि सेव करें</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">दैनिक रोकड़ बही विवरण (Daily Cashbook Register)</h2>
+            <p class="card-sub">तिथि अनुसार क्रमबद्ध प्रविष्टियाँ एवं रनिंग बैलेंस</p>
+          </div>
+          <button type="button" class="btn btn-sm no-print" onclick="resetFilters()">फ़िल्टर रीसेट</button>
+        </div>
+
+        <div class="filter-bar no-print">
+          <select id="filterMonth" onchange="renderAll()">
+            <option value="ALL">सभी माह (All Months)</option>
+          </select>
+          <select id="filterType" onchange="renderAll()">
+            <option value="ALL">सभी प्रकार (All Types)</option>
+            <option value="Grant Receipt">Grant Receipt</option>
+            <option value="Own Revenue">Own Revenue</option>
+            <option value="Cheque Payment">Cheque Payment</option>
+            <option value="Opening Balance">Opening Balance</option>
+            <option value="Bank Interest">Bank Interest</option>
+            <option value="Contra / Transfer">Contra / Transfer</option>
+          </select>
+          <select id="filterBank" onchange="renderAll()">
+            <option value="ALL">सभी बैंक (All Banks)</option>
+          </select>
+          <select id="filterScheme" onchange="renderAll()">
+            <option value="ALL">सभी योजना / मद (All Schemes)</option>
+          </select>
+          <input type="text" id="filterSearch" oninput="renderAll()" placeholder="विवरण या संदर्भ नं. खोजें..." />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>क्र.</th>
+                <th>दिनांक</th>
+                <th>माह</th>
+                <th>प्रकार</th>
+                <th>संदर्भ क्र. व संदर्भ दिनांक</th>
+                <th>बैंक खाता</th>
+                <th>योजना / अनुदान मद</th>
+                <th style="min-width:210px;">विवरण (Particulars)</th>
+                <th class="text-right">प्राप्ति / Credit (₹)</th>
+                <th class="text-right">भुगतान / Debit (₹)</th>
+                <th class="text-center">स्थिति</th>
+                <th class="text-right">शेष / Balance (₹)</th>
+                <th class="text-center no-print">क्रिया</th>
+              </tr>
+            </thead>
+            <tbody id="registerBody"></tbody>
+            <tfoot id="registerFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MONTHLY CLOSING SUMMARY -->
+    <section id="panel-monthly" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">मासिक क्लोजिंग बैलेंस विवरण (Monthly Closing Summary — अप्रैल से मार्च)</h2>
+            <p class="card-sub">प्रत्येक माह का क्लोजिंग बैलेंस स्वतः अगले माह के प्रारंभिक शेष के रूप में आगे जुड़ता है।</p>
+          </div>
+          <span id="monthlyFyTag" class="fy-badge">FY 2026-27</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>माह (Month)</th>
+                <th class="text-right">प्रारंभिक शेष (Opening ₹)</th>
+                <th class="text-right">कुल अनुदान व आय (Credit ₹)</th>
+                <th class="text-right">कुल चेक व निकासी (Debit ₹)</th>
+                <th class="text-right">मासिक शुद्ध अंतर (Net ₹)</th>
+                <th class="text-right">माह अंत क्लोजिंग (Closing ₹)</th>
+                <th class="text-center">जारी चेक संख्या</th>
+                <th class="text-right">अनाहरित चेक (Unpresented ₹)</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyBody"></tbody>
+            <tfoot id="monthlyFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCHEME / GRANT LEDGER -->
+    <section id="panel-schemes" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">योजना / अनुदान मदवार शेष विवरण (Scheme / Grant Ledger)</h2>
+            <p class="card-sub">प्रत्येक योजना या अनुदान मद की उपलब्ध निधि, व्यय एवं अवशेष क्लोजिंग</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>क्र.</th>
+                <th>योजना / अनुदान मद (Scheme / Grant Head)</th>
+                <th class="text-right">कुल उपलब्ध निधि (Credit ₹)</th>
+                <th class="text-right">कुल व्यय / निकासी (Debit ₹)</th>
+                <th class="text-right">अवशेष क्लोजिंग (Closing ₹)</th>
+                <th class="text-center">उपयोग %</th>
+                <th class="text-center">निधि स्थिति</th>
+              </tr>
+            </thead>
+            <tbody id="schemeBody"></tbody>
+            <tfoot id="schemeFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BANK RECONCILIATION (BRS) -->
+    <section id="panel-brs" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">बैंक खातावार मिलान विवरण (Bank Reconciliation Statement - BRS)</h2>
+            <p class="card-sub">रोकड़ बही शेष व अनाहरित चेकों के आधार पर अपेक्षित पासबुक और वास्तविक पासबुक शेष का मिलान</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>बैंक खाता (Bank Account)</th>
+                <th class="text-right">रोकड़ बही शेष (Cashbook ₹)</th>
+                <th class="text-right">अनाहरित चेक (Unpresented ₹)</th>
+                <th class="text-right">अपेक्षित पासबुक (Expected ₹)</th>
+                <th class="text-right">वास्तविक पासबुक (Actual ₹)</th>
+                <th class="text-right">अंतर (Difference ₹)</th>
+              </tr>
+            </thead>
+            <tbody id="brsBody"></tbody>
+            <tfoot id="brsFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MASTER SETTINGS -->
+    <section id="panel-masters" class="tab-panel">
+      <div class="masters-grid">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">🏦 बैंक खाता प्रबंधन (Bank Accounts)</h2>
+              <p class="card-sub">नया बैंक जोड़ें या नाम बदलें (पुरानी प्रविष्टियों में भी अपडेट होगा)</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <form class="inline-add" onsubmit="addBank(event)">
+              <input type="text" id="newBankInput" placeholder="नया बैंक खाता नाम लिखें..." required />
+              <button type="submit" class="btn btn-primary nowrap">+ जोड़ें</button>
+            </form>
+            <ul id="bankMasterList" class="master-list"></ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">🏛️ योजना / अनुदान मद प्रबंधन (Schemes / Grant Heads)</h2>
+              <p class="card-sub">नई योजना/मद जोड़ें या नाम बदलें (पुरानी प्रविष्टियों में भी अपडेट होगा)</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <form class="inline-add" onsubmit="addScheme(event)">
+              <input type="text" id="newSchemeInput" placeholder="नई योजना / अनुदान मद लिखें..." required />
+              <button type="submit" class="btn btn-primary nowrap">+ जोड़ें</button>
+            </form>
+            <ul id="schemeMasterList" class="master-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">🗂️ डेटा रीसेट एवं सैंपल विकल्प</h2>
+            <p class="card-sub">कार्यालय का नया डेटा शुरू करने के लिए प्रविष्टियाँ साफ़ करें या डिफ़ॉल्ट सैंपल डेटा पुनः लोड करें।</p>
+          </div>
+        </div>
+        <div class="card-body" style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button type="button" class="btn btn-debit" onclick="askClearEntries()">🗑️ सारा डेटा साफ़ करें</button>
+          <button type="button" class="btn" onclick="askLoadSample()">🔄 सैंपल डेटा पुनः लोड करें</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Print Signature Blocks -->
+    <div class="print-signs">
+      <div class="sign-box">
+        लेखापाल (Accountant / Lekhapal)<br />
+        कार्यालय नगर पंचायत पामगढ़<br />
+        जिला - जांजगीर-चांपा (छ.ग.)
+      </div>
+      <div class="sign-box">
+        मुख्य नगरपालिका अधिकारी (CMO)<br />
+        कार्यालय नगर पंचायत पामगढ़<br />
+        जिला - जांजगीर-चांपा (छ.ग.)
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="app-footer no-print">
+    कार्यालय नगर पंचायत पामगढ़ • जिला - जांजगीर-चांपा (छ.ग.) • ऑफ़लाइन ब्राउज़र ऑटो-सेव सक्षम
+  </footer>
+
+  <script>
+    /* =========================================================================
+       STATE, DEFAULT MASTERS & SAMPLE ENTRIES
+       ========================================================================= */
+    const STORAGE_KEY = 'npp_pamgarh_cashbook_app_v1';
+
+    const DEFAULT_BANKS = [
+      'SBI Main Grant A/c - 3098120411',
+      'HDFC Own Revenue A/c - 50200088412',
+      'PNB 15th Finance A/c - 14090021005',
+      'Canara SFC Grant A/c - 22411010098'
+    ];
+
+    const DEFAULT_SCHEMES = [
+      'प्रारंभिक शेष (Opening Balance)',
+      '15वां वित्त आयोग (15th Finance Commission)',
+      'राज्य वित्त आयोग (SFC State Finance)',
+      'मुख्यमंत्री घोषणा मद (CM Announcement)',
+      'स्वच्छ भारत मिशन (SBM)',
+      'निकाय स्वयं की आय (Own Revenue)',
+      'अधोसंरचना मद (Infrastructure Fund)'
+    ];
+
+    const SAMPLE_ENTRIES = [
+      {
+        id: 'seed-1',
+        date: '2026-04-01',
+        type: 'Opening Balance',
+        refNo: 'OB-2026-01',
+        refDate: '2026-04-01',
+        bank: 'SBI Main Grant A/c - 3098120411',
+        scheme: 'प्रारंभिक शेष (Opening Balance)',
+        amount: 1500000,
+        status: 'Cleared',
+        particulars: 'वित्तीय वर्ष 2026-27 हेतु अग्रणीत प्रारंभिक शासकीय शेष'
+      },
+      {
+        id: 'seed-2',
+        date: '2026-04-09',
+        type: 'Grant Receipt',
+        refNo: 'LTR/NPV/2026/108',
+        refDate: '2026-04-07',
+        bank: 'PNB 15th Finance A/c - 14090021005',
+        scheme: '15वां वित्त आयोग (15th Finance Commission)',
+        amount: 2200000,
+        status: 'Cleared',
+        particulars: '15वें वित्त आयोग अनुदान किस्त प्राप्त'
+      },
+      {
+        id: 'seed-3',
+        date: '2026-04-16',
+        type: 'Own Revenue',
+        refNo: 'RSD-4512',
+        refDate: '2026-04-16',
+        bank: 'HDFC Own Revenue A/c - 50200088412',
+        scheme: 'निकाय स्वयं की आय (Own Revenue)',
+        amount: 145000,
+        status: 'Cleared',
+        particulars: 'संपत्ति कर एवं जल कर रसीद वसूली जमा'
+      },
+      {
+        id: 'seed-4',
+        date: '2026-04-24',
+        type: 'Cheque Payment',
+        refNo: 'CHQ-550101',
+        refDate: '2026-04-24',
+        bank: 'PNB 15th Finance A/c - 14090021005',
+        scheme: '15वां वित्त आयोग (15th Finance Commission)',
+        amount: 540000,
+        status: 'Cleared',
+        particulars: 'वार्ड क्र. 02 सी.सी. रोड निर्माण बिल भुगतान'
+      },
+      {
+        id: 'seed-5',
+        date: '2026-05-12',
+        type: 'Grant Receipt',
+        refNo: 'LTR/SFC/2026/215',
+        refDate: '2026-05-10',
+        bank: 'Canara SFC Grant A/c - 22411010098',
+        scheme: 'राज्य वित्त आयोग (SFC State Finance)',
+        amount: 1250000,
+        status: 'Cleared',
+        particulars: 'राज्य वित्त आयोग मद अंतर्गत अनुदान प्राप्त'
+      },
+      {
+        id: 'seed-6',
+        date: '2026-05-21',
+        type: 'Cheque Payment',
+        refNo: 'CHQ-550102',
+        refDate: '2026-05-21',
+        bank: 'Canara SFC Grant A/c - 22411010098',
+        scheme: 'राज्य वित्त आयोग (SFC State Finance)',
+        amount: 310000,
+        status: 'Issued (Unpresented)',
+        particulars: 'स्वच्छता सामग्री एवं स्ट्रीट लाइट देयक भुगतान'
+      }
+    ];
+
+    let state = {
+      banks: [...DEFAULT_BANKS],
+      schemes: [...DEFAULT_SCHEMES],
+      entries: [...SAMPLE_ENTRIES],
+      passbooks: {},
+      selectedFy: '2026'
+    };
+
+    const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MONTH_HI = ['जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+    const CREDIT_TYPES = new Set(['Opening Balance', 'Grant Receipt', 'Own Revenue', 'Bank Interest']);
+
+    function isCreditType(type) {
+      return CREDIT_TYPES.has(type);
+    }
+
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatINR(num) {
+      const n = Number(num) || 0;
+      const sign = n < 0 ? '-₹' : '₹';
+      return sign + Math.abs(n).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      const parts = iso.split('-');
+      return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : iso;
+    }
+
+    function getMonthCode(iso) {
+      if (!iso || iso.length < 7) return '-';
+      const [y, m] = iso.split('-');
+      const idx = parseInt(m, 10) - 1;
+      return `${MONTH_EN[idx] || m}-${y}`;
+    }
+
+    /* =========================================================================
+       DYNAMIC REFERENCE & DATE FIELDS PER TRANSACTION TYPE
+       - Grant Receipt: Letter No. & Letter Date (NO Cheque labels)
+       - Own Revenue: Rasid No. & Rasid Date (NO Cheque labels)
+       - Cheque Payment: Cheque No. & Cheque Date
+       ========================================================================= */
+    function getTypeFieldSpec(type) {
+      if (type === 'Grant Receipt') {
+        return {
+          noLabel: 'Letter No. *',
+          noPlaceholder: 'पत्र क्रमांक दर्ज करें (उदा. 412/न.पं./2026)',
+          dateLabel: 'Letter Date *',
+          shortNo: 'Letter No.',
+          shortDate: 'Letter Date',
+          statusLabel: 'स्थिति (Status)'
+        };
+      }
+      if (type === 'Own Revenue') {
+        return {
+          noLabel: 'Rasid No. *',
+          noPlaceholder: 'रसीद क्रमांक दर्ज करें (उदा. RSD-1042)',
+          dateLabel: 'Rasid Date *',
+          shortNo: 'Rasid No.',
+          shortDate: 'Rasid Date',
+          statusLabel: 'स्थिति (Status)'
+        };
+      }
+      if (type === 'Cheque Payment') {
+        return {
+          noLabel: 'Cheque No. *',
+          noPlaceholder: 'चेक क्रमांक दर्ज करें (उदा. CHQ-550109)',
+          dateLabel: 'Cheque Date *',
+          shortNo: 'Cheque No.',
+          shortDate: 'Cheque Date',
+          statusLabel: 'चेक स्थिति (Cheque Status)'
+        };
+      }
+      return {
+        noLabel: 'Reference No.',
+        noPlaceholder: 'संदर्भ क्रमांक दर्ज करें...',
+        dateLabel: 'Reference Date',
+        shortNo: 'Ref. No.',
+        shortDate: 'Ref. Date',
+        statusLabel: 'स्थिति (Status)'
+      };
+    }
+
+    function updateDynamicFields() {
+      const type = document.getElementById('entryType').value;
+      const spec = getTypeFieldSpec(type);
+      document.getElementById('refNoLabel').textContent = spec.noLabel;
+      document.getElementById('refNoInput').placeholder = spec.noPlaceholder;
+      document.getElementById('refDateLabel').textContent = spec.dateLabel;
+      document.getElementById('statusLabel').textContent = spec.statusLabel;
+
+      if (isCreditType(type)) {
+        document.getElementById('entryStatus').value = 'Cleared';
+      }
+    }
+
+    /* =========================================================================
+       FINANCIAL YEAR SUPPORT (FY 2020-21 THROUGH FY 2028-29 + ALL YEARS + CUSTOM)
+       ========================================================================= */
+    function getFyStartYear(isoDate) {
+      if (!isoDate || isoDate.length < 7) return null;
+      const [yStr, mStr] = isoDate.split('-');
+      const y = parseInt(yStr, 10);
+      const m = parseInt(mStr, 10);
+      if (isNaN(y) || isNaN(m)) return null;
+      return m >= 4 ? y : y - 1;
+    }
+
+    function getFyOptions() {
+      const years = new Set();
+      for (let y = 2020; y <= 2028; y++) {
+        years.add(y);
+      }
+      state.entries.forEach(item => {
+        const fy = getFyStartYear(item.date);
+        if (fy !== null) years.add(fy);
+      });
+      return Array.from(years).sort((a, b) => a - b);
+    }
+
+    function syncFySelector() {
+      const sel = document.getElementById('fySelect');
+      const years = getFyOptions();
+      const cur = state.selectedFy || '2026';
+
+      const options = [`<option value="ALL">सभी वर्ष (All Years)</option>`].concat(
+        years.map(y => {
+          const twoDigit = String((y + 1) % 100).padStart(2, '0');
+          return `<option value="${y}">FY ${y}-${twoDigit} (अप्रैल ${y} – मार्च ${y + 1})</option>`;
+        })
+      );
+
+      sel.innerHTML = options.join('');
+      const valid = new Set(['ALL', ...years.map(String)]);
+      sel.value = valid.has(cur) ? cur : '2026';
+      state.selectedFy = sel.value;
+      updateFyLabels();
+    }
+
+    function updateFyLabels() {
+      const val = document.getElementById('fySelect').value;
+      const activeEl = document.getElementById('fyActiveLabel');
+      const tagEl = document.getElementById('monthlyFyTag');
+      if (val === 'ALL') {
+        activeEl.textContent = 'चयनित अवधि: सभी वर्ष (All Years Combined)';
+        tagEl.textContent = 'सभी वर्ष (All Years)';
+      } else {
+        const y = parseInt(val, 10);
+        const twoDigit = String((y + 1) % 100).padStart(2, '0');
+        activeEl.textContent = `चयनित अवधि: FY ${y}-${twoDigit} (अप्रैल ${y} – मार्च ${y + 1})`;
+        tagEl.textContent = `FY ${y}-${twoDigit}`;
+      }
+    }
+
+    function onFyChange() {
+      state.selectedFy = document.getElementById('fySelect').value;
+      updateFyLabels();
+      persistState();
+      syncDropdowns();
+      renderAll();
+    }
+
+    /* =========================================================================
+       STORAGE & INITIALIZATION
+       ========================================================================= */
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showBanner('डेटा सहेजने में त्रुटि हुई', true);
+      }
+    }
+
+    function initCashbook() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.banks = Array.isArray(parsed.banks) && parsed.banks.length ? parsed.banks : [...DEFAULT_BANKS];
+          state.schemes = Array.isArray(parsed.schemes) && parsed.schemes.length ? parsed.schemes : [...DEFAULT_SCHEMES];
+          state.entries = Array.isArray(parsed.entries) ? parsed.entries : [...SAMPLE_ENTRIES];
+          state.passbooks = parsed.passbooks && typeof parsed.passbooks === 'object' ? parsed.passbooks : {};
+          state.selectedFy = parsed.selectedFy || '2026';
+        } else {
+          state = {
+            banks: [...DEFAULT_BANKS],
+            schemes: [...DEFAULT_SCHEMES],
+            entries: [...SAMPLE_ENTRIES],
+            passbooks: {},
+            selectedFy: '2026'
+          };
+          persistState();
+        }
+      } catch (err) {
+        state = {
+          banks: [...DEFAULT_BANKS],
+          schemes: [...DEFAULT_SCHEMES],
+          entries: [...SAMPLE_ENTRIES],
+          passbooks: {},
+          selectedFy: '2026'
+        };
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('entryDate').value = today;
+      document.getElementById('refDateInput').value = today;
+
+      updateDynamicFields();
+      syncFySelector();
+      syncDropdowns();
+      renderAll();
+    }
+
+    function syncDropdowns() {
+      const entryBank = document.getElementById('entryBank');
+      const entryScheme = document.getElementById('entryScheme');
+      const filterBank = document.getElementById('filterBank');
+      const filterScheme = document.getElementById('filterScheme');
+      const filterMonth = document.getElementById('filterMonth');
+
+      const prevEB = entryBank.value;
+      const prevES = entryScheme.value;
+      const prevFB = filterBank.value;
+      const prevFS = filterScheme.value;
+      const prevFM = filterMonth.value;
+
+      entryBank.innerHTML = state.banks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      if (state.banks.includes(prevEB)) entryBank.value = prevEB;
+
+      entryScheme.innerHTML = state.schemes.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (state.schemes.includes(prevES)) entryScheme.value = prevES;
+
+      filterBank.innerHTML = `<option value="ALL">सभी बैंक (All Banks)</option>` +
+        state.banks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      filterBank.value = prevFB || 'ALL';
+
+      filterScheme.innerHTML = `<option value="ALL">सभी योजना / मद (All Schemes)</option>` +
+        state.schemes.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      filterScheme.value = prevFS || 'ALL';
+
+      const ymSet = new Set();
+      const fyStart = parseInt(state.selectedFy, 10);
+      if (!isNaN(fyStart)) {
+        for (let m = 4; m <= 12; m++) ymSet.add(`${fyStart}-${String(m).padStart(2, '0')}`);
+        for (let m = 1; m <= 3; m++) ymSet.add(`${fyStart + 1}-${String(m).padStart(2, '0')}`);
+      } else {
+        for (let y = 2020; y <= 2029; y++) {
+          for (let m = 1; m <= 12; m++) {
+            ymSet.add(`${y}-${String(m).padStart(2, '0')}`);
+          }
+        }
+      }
+      state.entries.forEach(item => {
+        if (item.date && item.date.length >= 7) ymSet.add(item.date.slice(0, 7));
+      });
+      const months = Array.from(ymSet).sort();
+
+      filterMonth.innerHTML = `<option value="ALL">सभी माह (All Months)</option>` +
+        months.map(ym => {
+          const [y, m] = ym.split('-');
+          const idx = parseInt(m, 10) - 1;
+          return `<option value="${ym}">${MONTH_HI[idx] || m} ${y} (${MONTH_EN[idx] || m}-${y})</option>`;
+        }).join('');
+      filterMonth.value = Array.from(filterMonth.options).some(o => o.value === prevFM) ? prevFM : 'ALL';
+    }
+
+    /* =========================================================================
+       ENTRY FORM CREATE, EDIT, DELETE & STATUS TOGGLE
+       ========================================================================= */
+    function saveEntry(ev) {
+      ev.preventDefault();
+      const editId = document.getElementById('editEntryId').value;
+      const date = document.getElementById('entryDate').value;
+      const type = document.getElementById('entryType').value;
+      const refNo = document.getElementById('refNoInput').value.trim() || '-';
+      const refDate = document.getElementById('refDateInput').value || date;
+      const bank = document.getElementById('entryBank').value;
+      const scheme = document.getElementById('entryScheme').value;
+      const amount = parseFloat(document.getElementById('entryAmount').value);
+      const status = document.getElementById('entryStatus').value;
+      const particulars = document.getElementById('entryParticulars').value.trim();
+
+      if (!date || !particulars || isNaN(amount) || amount <= 0) {
+        showBanner('कृपया दिनांक, विवरण और मान्य राशि दर्ज करें', true);
+        return;
+      }
+
+      const payload = { date, type, refNo, refDate, bank, scheme, amount, status, particulars };
+
+      if (editId) {
+        const idx = state.entries.findIndex(item => item.id === editId);
+        if (idx !== -1) {
+          state.entries[idx] = { id: editId, ...payload };
+          showBanner('प्रविष्टि अपडेट कर दी गई है', false);
+        }
+      } else {
+        state.entries.push({
+          id: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          ...payload
+        });
+        showBanner('नई प्रविष्टि रोकड़ बही में सेव हो गई है', false);
+      }
+
+      persistState();
+      resetEntryForm();
+      syncFySelector();
+      syncDropdowns();
+      renderAll();
+    }
+
+    function editEntry(id) {
+      const item = state.entries.find(e => e.id === id);
+      if (!item) return;
+
+      document.getElementById('editEntryId').value = item.id;
+      document.getElementById('entryDate').value = item.date;
+      document.getElementById('entryType').value = item.type;
+      updateDynamicFields();
+      document.getElementById('refNoInput').value = item.refNo === '-' ? '' : item.refNo;
+      document.getElementById('refDateInput').value = item.refDate || item.date;
+      document.getElementById('entryBank').value = item.bank;
+      document.getElementById('entryScheme').value = item.scheme;
+      document.getElementById('entryAmount').value = item.amount;
+      document.getElementById('entryStatus').value = item.status;
+      document.getElementById('entryParticulars').value = item.particulars;
+
+      document.getElementById('formHeading').textContent = 'प्रविष्टि संपादित करें (Edit Entry)';
+      document.getElementById('submitEntryBtn').textContent = '✓ अपडेट सेव करें';
+      document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+      switchTab('register');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetEntryForm() {
+      document.getElementById('editEntryId').value = '';
+      document.getElementById('entryType').value = 'Grant Receipt';
+      updateDynamicFields();
+      document.getElementById('refNoInput').value = '';
+      document.getElementById('entryAmount').value = '';
+      document.getElementById('entryParticulars').value = '';
+      document.getElementById('entryStatus').value = 'Cleared';
+      document.getElementById('formHeading').textContent = 'नई रोकड़ बही प्रविष्टि (New Entry)';
+      document.getElementById('submitEntryBtn').textContent = '+ प्रविष्टि सेव करें';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+    }
+
+    function deleteEntry(id) {
+      openConfirm(
+        'प्रविष्टि हटाएं',
+        'क्या आप वाकई इस प्रविष्टि को हटाना चाहते हैं?',
+        () => {
+          state.entries = state.entries.filter(e => e.id !== id);
+          persistState();
+          syncFySelector();
+          syncDropdowns();
+          renderAll();
+          showBanner('प्रविष्टि हटा दी गई है', false);
+        }
+      );
+    }
+
+    function toggleStatus(id) {
+      const idx = state.entries.findIndex(e => e.id === id);
+      if (idx === -1) return;
+      const cur = state.entries[idx].status;
+      if (cur === 'Issued (Unpresented)') {
+        state.entries[idx].status = 'Cleared';
+      } else if (cur === 'Cleared') {
+        state.entries[idx].status = 'Issued (Unpresented)';
+      }
+      persistState();
+      renderAll();
+      showBanner('स्थिति अपडेट कर दी गई है', false);
+    }
+
+    function resetFilters() {
+      document.getElementById('filterMonth').value = 'ALL';
+      document.getElementById('filterType').value = 'ALL';
+      document.getElementById('filterBank').value = 'ALL';
+      document.getElementById('filterScheme').value = 'ALL';
+      document.getElementById('filterSearch').value = '';
+      renderAll();
+    }
+
+    /* =========================================================================
+       CORE RENDERING ENGINE
+       ========================================================================= */
+    function renderAll() {
+      const sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date));
+      const selectedFy = document.getElementById('fySelect').value;
+
+      let running = 0;
+      const enriched = sorted.map(item => {
+        const cancelled = item.status === 'Cancelled';
+        const creditFlag = isCreditType(item.type);
+        let credit = 0;
+        let debit = 0;
+        if (!cancelled) {
+          if (creditFlag) {
+            credit = Number(item.amount) || 0;
+            running += credit;
+          } else {
+            debit = Number(item.amount) || 0;
+            running -= debit;
+          }
+        }
+        return { ...item, credit, debit, running };
+      });
+
+      let priorBal = 0;
+      let obAmt = 0;
+      let totalCr = 0;
+      let crCount = 0;
+      let totalDr = 0;
+      let drCount = 0;
+
+      if (selectedFy === 'ALL') {
+        enriched.forEach(item => {
+          if (item.status === 'Cancelled') return;
+          if (item.type === 'Opening Balance') {
+            obAmt += item.credit;
+          } else if (item.credit > 0) {
+            totalCr += item.credit;
+            crCount++;
+          }
+          if (item.debit > 0) {
+            totalDr += item.debit;
+            drCount++;
+          }
+        });
+      } else {
+        const fyStart = parseInt(selectedFy, 10);
+        const fyStartDate = `${fyStart}-04-01`;
+        const fyEndDate = `${fyStart + 1}-03-31`;
+
+        enriched.forEach(item => {
+          if (item.status === 'Cancelled') return;
+          if (item.date < fyStartDate) {
+            priorBal += (item.credit - item.debit);
+          } else if (item.date <= fyEndDate) {
+            if (item.type === 'Opening Balance') {
+              obAmt += item.credit;
+            } else if (item.credit > 0) {
+              totalCr += item.credit;
+              crCount++;
+            }
+            if (item.debit > 0) {
+              totalDr += item.debit;
+              drCount++;
+            }
+          }
+        });
+      }
+
+      const opening = priorBal + obAmt;
+      const closing = opening + totalCr - totalDr;
+
+      document.getElementById('kpiOpening').textContent = formatINR(opening);
+      document.getElementById('kpiOpeningSub').textContent = selectedFy === 'ALL'
+        ? 'समस्त प्रारंभिक शेष'
+        : `पूर्व शेष (${formatINR(priorBal)}) + OB (${formatINR(obAmt)})`;
+      document.getElementById('kpiCredits').textContent = formatINR(totalCr);
+      document.getElementById('kpiCreditsSub').textContent = `${crCount} प्राप्ति प्रविष्टियाँ`;
+      document.getElementById('kpiDebits').textContent = formatINR(totalDr);
+      document.getElementById('kpiDebitsSub').textContent = `${drCount} भुगतान प्रविष्टियाँ`;
+      document.getElementById('kpiClosing').textContent = formatINR(closing);
+      document.getElementById('kpiClosingSub').textContent = selectedFy === 'ALL' ? 'कुल शुद्ध शेष' : 'चयनित अवधि क्लोजिंग शेष';
+
+      renderRegisterTable(enriched);
+      renderMonthlyClosingTable(enriched);
+      renderSchemeLedgerTable(enriched);
+      renderBrsLedgerTable(enriched);
+      renderMasterLists();
+    }
+
+    function renderRegisterTable(enriched) {
+      const tbody = document.getElementById('registerBody');
+      const tfoot = document.getElementById('registerFoot');
+
+      const selectedFy = document.getElementById('fySelect').value;
+      const fMonth = document.getElementById('filterMonth').value;
+      const fType = document.getElementById('filterType').value;
+      const fBank = document.getElementById('filterBank').value;
+      const fScheme = document.getElementById('filterScheme').value;
+      const fQuery = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+      const fyStart = parseInt(selectedFy, 10);
+      const fyStartDate = !isNaN(fyStart) ? `${fyStart}-04-01` : null;
+      const fyEndDate = !isNaN(fyStart) ? `${fyStart + 1}-03-31` : null;
+
+      const filtered = enriched.filter(item => {
+        if (fyStartDate && fyEndDate && fMonth === 'ALL') {
+          if (item.date < fyStartDate || item.date > fyEndDate) return false;
+        }
+        if (fMonth !== 'ALL' && !item.date.startsWith(fMonth)) return false;
+        if (fType !== 'ALL' && item.type !== fType) return false;
+        if (fBank !== 'ALL' && item.bank !== fBank) return false;
+        if (fScheme !== 'ALL' && item.scheme !== fScheme) return false;
+        if (fQuery) {
+          const text = `${item.particulars} ${item.refNo} ${item.type} ${item.scheme} ${item.bank}`.toLowerCase();
+          if (!text.includes(fQuery)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="13" class="text-center" style="padding:22px;color:#475569;">चयनित अवधि या फ़िल्टर में कोई प्रविष्टि नहीं मिली।</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      let sumCredit = 0;
+      let sumDebit = 0;
+
+      tbody.innerHTML = filtered.map((row, idx) => {
+        sumCredit += row.credit;
+        sumDebit += row.debit;
+        const cancelled = row.status === 'Cancelled';
+        const spec = getTypeFieldSpec(row.type);
+
+        let badge = '';
+        if (row.status === 'Cleared') {
+          badge = `<button type="button" class="badge badge-ok" onclick="toggleStatus('${row.id}')">Cleared</button>`;
+        } else if (row.status === 'Issued (Unpresented)') {
+          badge = `<button type="button" class="badge badge-warn" onclick="toggleStatus('${row.id}')">Issued (Unpresented)</button>`;
+        } else {
+          badge = `<span class="badge badge-neutral">Cancelled</span>`;
+        }
+
+        return `
+          <tr style="${cancelled ? 'opacity:0.55;text-decoration:line-through;' : ''}">
+            <td class="tabular">${idx + 1}</td>
+            <td class="nowrap tabular">${formatDate(row.date)}</td>
+            <td class="nowrap">${getMonthCode(row.date)}</td>
+            <td class="nowrap"><strong>${escapeHtml(row.type)}</strong></td>
+            <td class="nowrap">
+              <div><strong>${spec.shortNo}:</strong> ${escapeHtml(row.refNo)}</div>
+              <small style="color:#475569;">${spec.shortDate}: ${formatDate(row.refDate)}</small>
+            </td>
+            <td>${escapeHtml(row.bank)}</td>
+            <td>${escapeHtml(row.scheme)}</td>
+            <td>${escapeHtml(row.particulars)}</td>
+            <td class="text-right tabular credit-txt nowrap">${row.credit > 0 ? formatINR(row.credit) : '-'}</td>
+            <td class="text-right tabular debit-txt nowrap">${row.debit > 0 ? formatINR(row.debit) : '-'}</td>
+            <td class="text-center nowrap">${badge}</td>
+            <td class="text-right tabular bal-col nowrap" style="color:${row.running < 0 ? '#b91c1c' : '#0f172a'};">${formatINR(row.running)}</td>
+            <td class="text-center nowrap no-print">
+              <button type="button" class="btn btn-sm" onclick="editEntry('${row.id}')" title="संपादित करें">✏️</button>
+              <button type="button" class="btn btn-debit btn-sm" onclick="deleteEntry('${row.id}')" title="हटाएं">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const lastBal = filtered[filtered.length - 1].running;
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="8">चयनित प्रविष्टियों का महायोग (Total)</td>
+          <td class="text-right tabular" style="color:#15803d;">${formatINR(sumCredit)}</td>
+          <td class="text-right tabular" style="color:#b91c1c;">${formatINR(sumDebit)}</td>
+          <td></td>
+          <td class="text-right tabular" style="color:#1b365d;">${formatINR(lastBal)}</td>
+          <td class="no-print"></td>
+        </tr>
+      `;
+    }
+
+    function renderMonthlyClosingTable(enriched) {
+      const selectedFy = document.getElementById('fySelect').value;
+      const fyStart = selectedFy === 'ALL' ? 2026 : (parseInt(selectedFy, 10) || 2026);
+
+      const months = [];
+      for (let m = 4; m <= 12; m++) {
+        months.push({ ym: `${fyStart}-${String(m).padStart(2, '0')}`, mIdx: m - 1, year: fyStart });
+      }
+      for (let m = 1; m <= 3; m++) {
+        months.push({ ym: `${fyStart + 1}-${String(m).padStart(2, '0')}`, mIdx: m - 1, year: fyStart + 1 });
+      }
+
+      const fyStartDate = `${fyStart}-04-01`;
+      let carried = 0;
+      enriched.forEach(item => {
+        if (item.date < fyStartDate && item.status !== 'Cancelled') {
+          carried += (item.credit - item.debit);
+        }
+      });
+
+      let sumCredits = 0;
+      let sumDebits = 0;
+      let sumCheques = 0;
+      let sumUnpresented = 0;
+
+      const rows = months.map(mObj => {
+        const items = enriched.filter(e => e.date.startsWith(mObj.ym) && e.status !== 'Cancelled');
+        let obInMonth = 0;
+        let mCr = 0;
+        let mDr = 0;
+        let chqCount = 0;
+        let unpresented = 0;
+
+        items.forEach(it => {
+          if (it.type === 'Opening Balance') {
+            obInMonth += it.credit;
+          } else if (it.credit > 0) {
+            mCr += it.credit;
+          }
+          if (it.debit > 0) {
+            mDr += it.debit;
+            if (it.type === 'Cheque Payment') {
+              chqCount++;
+            }
+            if (it.status === 'Issued (Unpresented)') {
+              unpresented += it.debit;
+            }
+          }
+        });
+
+        const opening = carried + obInMonth;
+        const netChange = mCr - mDr;
+        const closing = opening + netChange;
+        carried = closing;
+
+        sumCredits += mCr;
+        sumDebits += mDr;
+        sumCheques += chqCount;
+        sumUnpresented += unpresented;
+
+        return {
+          label: `${MONTH_HI[mObj.mIdx]} ${mObj.year} (${MONTH_EN[mObj.mIdx]}-${mObj.year})`,
+          opening,
+          mCr,
+          mDr,
+          netChange,
+          closing,
+          chqCount,
+          unpresented
+        };
+      });
+
+      const tbody = document.getElementById('monthlyBody');
+      const tfoot = document.getElementById('monthlyFoot');
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td class="nowrap"><strong>${r.label}</strong></td>
+          <td class="text-right tabular nowrap">${formatINR(r.opening)}</td>
+          <td class="text-right tabular credit-txt nowrap">${formatINR(r.mCr)}</td>
+          <td class="text-right tabular debit-txt nowrap">${formatINR(r.mDr)}</td>
+          <td class="text-right tabular nowrap" style="color:${r.netChange >= 0 ? '#15803d' : '#b91c1c'};font-weight:600;">
+            ${r.netChange >= 0 ? '+' : ''}${formatINR(r.netChange)}
+          </td>
+          <td class="text-right tabular bal-col nowrap" style="color:${r.closing < 0 ? '#b91c1c' : '#1b365d'};">${formatINR(r.closing)}</td>
+          <td class="text-center tabular">${r.chqCount}</td>
+          <td class="text-right tabular nowrap" style="color:#b45309;font-weight:600;">${formatINR(r.unpresented)}</td>
+        </tr>
+      `).join('');
+
+      const yearClosing = rows[rows.length - 1].closing;
+      tfoot.innerHTML = `
+        <tr>
+          <td>वार्षिक महायोग (Annual Total)</td>
+          <td class="text-right">-</td>
+          <td class="text-right tabular" style="color:#15803d;">${formatINR(sumCredits)}</td>
+          <td class="text-right tabular" style="color:#b91c1c;">${formatINR(sumDebits)}</td>
+          <td class="text-right tabular">${formatINR(sumCredits - sumDebits)}</td>
+          <td class="text-right tabular" style="color:#1b365d;">${formatINR(yearClosing)}</td>
+          <td class="text-center tabular">${sumCheques}</td>
+          <td class="text-right tabular" style="color:#b45309;">${formatINR(sumUnpresented)}</td>
+        </tr>
+      `;
+    }
+
+    function renderSchemeLedgerTable(enriched) {
+      const tbody = document.getElementById('schemeBody');
+      const tfoot = document.getElementById('schemeFoot');
+      const selectedFy = document.getElementById('fySelect').value;
+      const fyStart = parseInt(selectedFy, 10);
+      const fyEndDate = !isNaN(fyStart) ? `${fyStart + 1}-03-31` : null;
+
+      let allFund = 0;
+      let allExp = 0;
+      let allBal = 0;
+
+      tbody.innerHTML = state.schemes.map((sch, idx) => {
+        const items = enriched.filter(e => {
+          if (e.scheme !== sch || e.status === 'Cancelled') return false;
+          if (fyEndDate && e.date > fyEndDate) return false;
+          return true;
+        });
+
+        let avail = 0;
+        let spent = 0;
+        items.forEach(it => {
+          avail += it.credit;
+          spent += it.debit;
+        });
+        const bal = avail - spent;
+
+        allFund += avail;
+        allExp += spent;
+        allBal += bal;
+
+        const pct = avail > 0 ? Math.round((spent / avail) * 100) : (spent > 0 ? 100 : 0);
+        const width = Math.min(100, pct);
+
+        let statusHtml = `<span class="badge badge-neutral">No Fund</span>`;
+        if (bal < 0) {
+          statusHtml = `<span class="badge badge-danger">Overdrawn!</span>`;
+        } else if (avail > 0 && bal === 0) {
+          statusHtml = `<span class="badge badge-warn">Fully Spent</span>`;
+        } else if (bal > 0) {
+          statusHtml = `<span class="badge badge-ok">Available</span>`;
+        }
+
+        return `
+          <tr>
+            <td class="tabular">${idx + 1}</td>
+            <td><strong>${escapeHtml(sch)}</strong></td>
+            <td class="text-right tabular credit-txt nowrap">${formatINR(avail)}</td>
+            <td class="text-right tabular debit-txt nowrap">${formatINR(spent)}</td>
+            <td class="text-right tabular bal-col nowrap" style="color:${bal < 0 ? '#b91c1c' : '#1b365d'};">${formatINR(bal)}</td>
+            <td class="text-center nowrap">
+              <div class="prog-wrap"><div class="prog-bar ${bal < 0 ? 'over' : ''}" style="width:${width}%;"></div></div>
+              <span class="tabular" style="font-size:12px;font-weight:700;">${pct}%</span>
+            </td>
+            <td class="text-center nowrap">${statusHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2">समस्त योजनाओं का कुल योग (Total)</td>
+          <td class="text-right tabular" style="color:#15803d;">${formatINR(allFund)}</td>
+          <td class="text-right tabular" style="color:#b91c1c;">${formatINR(allExp)}</td>
+          <td class="text-right tabular" style="color:#1b365d;">${formatINR(allBal)}</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+    }
+
+    function renderBrsLedgerTable(enriched) {
+      const tbody = document.getElementById('brsBody');
+      const tfoot = document.getElementById('brsFoot');
+      const selectedFy = document.getElementById('fySelect').value;
+      const fyStart = parseInt(selectedFy, 10);
+      const fyEndDate = !isNaN(fyStart) ? `${fyStart + 1}-03-31` : null;
+
+      let totCb = 0;
+      let totUnp = 0;
+      let totExp = 0;
+      let totAct = 0;
+
+      tbody.innerHTML = state.banks.map(bank => {
+        const items = enriched.filter(e => {
+          if (e.bank !== bank || e.status === 'Cancelled') return false;
+          if (fyEndDate && e.date > fyEndDate) return false;
+          return true;
+        });
+
+        let cb = 0;
+        let unp = 0;
+        items.forEach(it => {
+          cb += (it.credit - it.debit);
+          if (it.status === 'Issued (Unpresented)' && it.debit > 0) {
+            unp += it.debit;
+          }
+        });
+
+        const expected = cb + unp;
+        const actual = state.passbooks[bank] !== undefined ? Number(state.passbooks[bank]) : expected;
+        const diff = actual - expected;
+
+        totCb += cb;
+        totUnp += unp;
+        totExp += expected;
+        totAct += actual;
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(bank)}</strong></td>
+            <td class="text-right tabular bal-col nowrap">${formatINR(cb)}</td>
+            <td class="text-right tabular nowrap" style="color:#b45309;font-weight:600;">${formatINR(unp)}</td>
+            <td class="text-right tabular nowrap" style="font-weight:700;color:#1b365d;">${formatINR(expected)}</td>
+            <td class="text-right">
+              <input type="number" step="0.01" value="${actual.toFixed(2)}" onchange="setActualPassbook('${escapeHtml(bank)}', this.value)" style="width:145px;text-align:right;font-weight:700;" />
+            </td>
+            <td class="text-right tabular nowrap" style="font-weight:700;color:${Math.abs(diff) < 0.01 ? '#15803d' : '#b91c1c'};">
+              ${formatINR(diff)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td>समस्त बैंक खातों का योग (Total)</td>
+          <td class="text-right tabular" style="color:#1b365d;">${formatINR(totCb)}</td>
+          <td class="text-right tabular" style="color:#b45309;">${formatINR(totUnp)}</td>
+          <td class="text-right tabular">${formatINR(totExp)}</td>
+          <td class="text-right tabular">${formatINR(totAct)}</td>
+          <td class="text-right tabular">${formatINR(totAct - totExp)}</td>
+        </tr>
+      `;
+    }
+
+    function setActualPassbook(bank, val) {
+      const n = parseFloat(val);
+      if (isNaN(n)) {
+        delete state.passbooks[bank];
+      } else {
+        state.passbooks[bank] = n;
+      }
+      persistState();
+      renderAll();
+    }
+
+    /* =========================================================================
+       MASTER SETTINGS: ADD, RENAME & DELETE BANKS AND SCHEMES
+       ========================================================================= */
+    function renderMasterLists() {
+      const bankUl = document.getElementById('bankMasterList');
+      const schemeUl = document.getElementById('schemeMasterList');
+
+      bankUl.innerHTML = state.banks.map((b, i) => {
+        const count = state.entries.filter(e => e.bank === b).length;
+        return `
+          <li class="master-item">
+            <div>
+              <div class="master-name">${i + 1}. ${escapeHtml(b)}</div>
+              <div class="master-meta">${count} प्रविष्टियाँ</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-sm" onclick="openRenameModal('bank', ${i})">✏️ नाम बदलें</button>
+              <button type="button" class="btn btn-debit btn-sm" onclick="deleteBank(${i})">🗑️</button>
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      schemeUl.innerHTML = state.schemes.map((s, i) => {
+        const count = state.entries.filter(e => e.scheme === s).length;
+        return `
+          <li class="master-item">
+            <div>
+              <div class="master-name">${i + 1}. ${escapeHtml(s)}</div>
+              <div class="master-meta">${count} प्रविष्टियाँ</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-sm" onclick="openRenameModal('scheme', ${i})">✏️ नाम बदलें</button>
+              <button type="button" class="btn btn-debit btn-sm" onclick="deleteScheme(${i})">🗑️</button>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function addBank(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('newBankInput');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (state.banks.includes(name)) {
+        showBanner('यह बैंक खाता पहले से मौजूद है', true);
+        return;
+      }
+      state.banks.push(name);
+      inp.value = '';
+      persistState();
+      syncDropdowns();
+      renderAll();
+      showBanner('नया बैंक खाता जोड़ा गया', false);
+    }
+
+    function deleteBank(idx) {
+      const bankName = state.banks[idx];
+      const used = state.entries.filter(e => e.bank === bankName).length;
+      if (used > 0) {
+        showBanner(`इस बैंक में ${used} प्रविष्टियाँ हैं, इसलिए इसे हटाया नहीं जा सकता`, true);
+        return;
+      }
+      if (state.banks.length <= 1) {
+        showBanner('कम से कम एक बैंक खाता आवश्यक है', true);
+        return;
+      }
+      openConfirm(
+        'बैंक खाता हटाएं',
+        `क्या आप "${bankName}" को हटाना चाहते हैं?`,
+        () => {
+          state.banks.splice(idx, 1);
+          delete state.passbooks[bankName];
+          persistState();
+          syncDropdowns();
+          renderAll();
+          showBanner('बैंक खाता हटा दिया गया', false);
+        }
+      );
+    }
+
+    function addScheme(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('newSchemeInput');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (state.schemes.includes(name)) {
+        showBanner('यह योजना / मद पहले से मौजूद है', true);
+        return;
+      }
+      state.schemes.push(name);
+      inp.value = '';
+      persistState();
+      syncDropdowns();
+      renderAll();
+      showBanner('नई योजना / मद जोड़ी गई', false);
+    }
+
+    function deleteScheme(idx) {
+      const schName = state.schemes[idx];
+      const used = state.entries.filter(e => e.scheme === schName).length;
+      if (used > 0) {
+        showBanner(`इस योजना/मद में ${used} प्रविष्टियाँ हैं, इसलिए इसे हटाया नहीं जा सकता`, true);
+        return;
+      }
+      if (state.schemes.length <= 1) {
+        showBanner('कम से कम एक योजना / मद आवश्यक है', true);
+        return;
+      }
+      openConfirm(
+        'योजना / मद हटाएं',
+        `क्या आप "${schName}" को हटाना चाहते हैं?`,
+        () => {
+          state.schemes.splice(idx, 1);
+          persistState();
+          syncDropdowns();
+          renderAll();
+          showBanner('योजना / मद हटा दी गई', false);
+        }
+      );
+    }
+
+    let renameCtx = { kind: null, index: -1 };
+
+    function openRenameModal(kind, index) {
+      renameCtx = { kind, index };
+      const currentName = kind === 'bank' ? state.banks[index] : state.schemes[index];
+      document.getElementById('renameTitle').textContent =
+        kind === 'bank' ? 'बैंक खाते का नाम बदलें' : 'योजना / मद का नाम बदलें';
+      document.getElementById('renameInput').value = currentName;
+      document.getElementById('renameModal').classList.add('open');
+      setTimeout(() => document.getElementById('renameInput').focus(), 40);
+    }
+
+    function closeRenameModal() {
+      document.getElementById('renameModal').classList.remove('open');
+      renameCtx = { kind: null, index: -1 };
+    }
+
+    document.getElementById('renameSaveBtn').addEventListener('click', () => {
+      const nextVal = document.getElementById('renameInput').value.trim();
+      if (!nextVal) {
+        showBanner('कृपया नया नाम लिखें', true);
+        return;
+      }
+      const { kind, index } = renameCtx;
+      if (kind === 'bank' && index >= 0) {
+        const oldVal = state.banks[index];
+        if (oldVal !== nextVal && state.banks.includes(nextVal)) {
+          showBanner('यह नाम पहले से मौजूद है', true);
+          return;
+        }
+        state.banks[index] = nextVal;
+        state.entries.forEach(e => {
+          if (e.bank === oldVal) e.bank = nextVal;
+        });
+        if (state.passbooks[oldVal] !== undefined) {
+          state.passbooks[nextVal] = state.passbooks[oldVal];
+          delete state.passbooks[oldVal];
+        }
+      } else if (kind === 'scheme' && index >= 0) {
+        const oldVal = state.schemes[index];
+        if (oldVal !== nextVal && state.schemes.includes(nextVal)) {
+          showBanner('यह नाम पहले से मौजूद है', true);
+          return;
+        }
+        state.schemes[index] = nextVal;
+        state.entries.forEach(e => {
+          if (e.scheme === oldVal) e.scheme = nextVal;
+        });
+      }
+
+      persistState();
+      syncDropdowns();
+      renderAll();
+      closeRenameModal();
+      showBanner('नाम एवं संबंधित प्रविष्टियाँ अपडेट हो गईं', false);
+    });
+
+    function askClearEntries() {
+      openConfirm(
+        'सारा डेटा साफ़ करें',
+        'क्या आप सभी प्रविष्टियाँ हटाकर खाली रजिस्टर शुरू करना चाहते हैं?',
+        () => {
+          state.entries = [];
+          state.passbooks = {};
+          persistState();
+          syncFySelector();
+          syncDropdowns();
+          renderAll();
+          showBanner('सारा डेटा साफ़ कर दिया गया है', false);
+        }
+      );
+    }
+
+    function askLoadSample() {
+      openConfirm(
+        'सैंपल डेटा लोड करें',
+        'क्या आप नगर पंचायत पामगढ़ की डिफ़ॉल्ट सैंपल प्रविष्टियाँ पुनः लोड करना चाहते हैं?',
+        () => {
+          state.banks = [...DEFAULT_BANKS];
+          state.schemes = [...DEFAULT_SCHEMES];
+          state.entries = [...SAMPLE_ENTRIES];
+          state.passbooks = {};
+          state.selectedFy = '2026';
+          persistState();
+          syncFySelector();
+          syncDropdowns();
+          renderAll();
+          showBanner('डिफ़ॉल्ट सैंपल डेटा लोड हो गया है', false);
+        }
+      );
+    }
+
+    /* =========================================================================
+       TABS, CSV/JSON EXPORT & IMPORT, CONFIRM MODAL & STATUS BANNER
+       ========================================================================= */
+    function switchTab(tabKey) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + tabKey).classList.add('active');
+      document.getElementById('tab-' + tabKey).classList.add('active');
+    }
+
+    function exportCSV() {
+      const sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date));
+      let bal = 0;
+      const headers = [
+        'S.No', 'Date', 'Month', 'Type', 'Ref No', 'Ref Date',
+        'Bank Account', 'Scheme / Grant Head', 'Particulars',
+        'Credit (INR)', 'Debit (INR)', 'Status', 'Running Balance (INR)'
+      ];
+
+      const rows = sorted.map((row, i) => {
+        const cancelled = row.status === 'Cancelled';
+        const c = (!cancelled && isCreditType(row.type)) ? Number(row.amount) || 0 : 0;
+        const d = (!cancelled && !isCreditType(row.type)) ? Number(row.amount) || 0 : 0;
+        bal += (c - d);
+        return [
+          i + 1,
+          formatDate(row.date),
+          getMonthCode(row.date),
+          `"${row.type}"`,
+          `"${String(row.refNo || '-').replace(/"/g, '""')}"`,
+          formatDate(row.refDate || row.date),
+          `"${row.bank.replace(/"/g, '""')}"`,
+          `"${row.scheme.replace(/"/g, '""')}"`,
+          `"${row.particulars.replace(/"/g, '""')}"`,
+          c.toFixed(2),
+          d.toFixed(2),
+          `"${row.status}"`,
+          bal.toFixed(2)
+        ].join(',');
+      });
+
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Nagar_Panchayat_Pamgarh_Cashbook_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showBanner('CSV फाइल डाउनलोड हो गई है', false);
+    }
+
+    function exportJSON() {
+      const payload = {
+        office: 'कार्यालय नगर पंचायत पामगढ़',
+        district: 'जिला - जांजगीर-चांपा (छ.ग.)',
+        exportedAt: new Date().toISOString(),
+        ...state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NP_Pamgarh_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showBanner('JSON बैकअप डाउनलोड हो गया है', false);
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = JSON.parse(evt.target.result);
+          if (Array.isArray(data.entries)) {
+            state.entries = data.entries;
+            if (Array.isArray(data.banks) && data.banks.length) state.banks = data.banks;
+            if (Array.isArray(data.schemes) && data.schemes.length) state.schemes = data.schemes;
+            state.passbooks = data.passbooks && typeof data.passbooks === 'object' ? data.passbooks : {};
+            if (data.selectedFy) state.selectedFy = String(data.selectedFy);
+            persistState();
+            syncFySelector();
+            syncDropdowns();
+            renderAll();
+            showBanner('JSON बैकअप सफलतापूर्वक रीस्टोर हो गया है', false);
+          } else {
+            showBanner('अमान्य बैकअप फाइल', true);
+          }
+        } catch (err) {
+          showBanner('JSON फाइल पढ़ने में त्रुटि हुई', true);
+        }
+        ev.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    let confirmAction = null;
+    function openConfirm(title, desc, fn) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmDesc').textContent = desc;
+      confirmAction = fn;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+      confirmAction = null;
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmAction === 'function') confirmAction();
+      closeConfirmModal();
+    });
+
+    function showBanner(msg, isError) {
+      const el = document.getElementById('statusBanner');
+      const txt = document.getElementById('statusText');
+      el.classList.remove('ok', 'err');
+      el.classList.add('show', isError ? 'err' : 'ok');
+      txt.textContent = msg;
+    }
+
+    function hideBanner() {
+      document.getElementById('statusBanner').classList.remove('show');
+    }
+
+    window.addEventListener('DOMContentLoaded', initCashbook);
+  </script>
+</body>
+</html>
