@@ -2477,5 +2477,84 @@
 
     window.addEventListener('DOMContentLoaded', initCashbook);
   </script>
-</body>
+<!-- Login Screen & Firebase Cloud Sync -->
+<div id="loginOverlay" class="no-print" style="position:fixed;inset:0;background:linear-gradient(135deg,#1b365d,#2c5282);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:400px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.3);text-align:center;border-top:4px solid #eab308;">
+    <img src="https://cgstate.gov.in" alt="छत्तीसगढ़ शासन" style="width:72px;height:72px;margin-bottom:12px;" />
+    <h2 style="color:#1b365d;font-size:19px;margin-bottom:4px;">कार्यालय नगर पंचायत पामगढ़</h2>
+    <p style="color:#475569;font-size:12.5px;margin-bottom:18px;">जिला - जांजगीर-चांपा (छ.ग.)<br />ऑनलाइन कैशबुक एवं BRS पोर्टल लॉगिन</p>
+    <form onsubmit="checkAppLogin(event)">
+      <input type="password" id="appPwdInput" placeholder="पासवर्ड दर्ज करें..." required autofocus style="width:100%;padding:11px 14px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:15px;margin-bottom:12px;text-align:center;" />
+      <div id="appPwdErr" style="color:#b91c1c;font-size:12.5px;font-weight:600;margin-bottom:10px;display:none;">गलत पासवर्ड! कृपया सही पासवर्ड दर्ज करें।</div>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;font-size:14px;">🔓 लॉगिन करें</button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getDatabase, ref, set, onValue } from "https://gstatic.com";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDj_6HK18sKZDz75Nw8skBpuGyzVIGjdys",
+    authDomain: "https://firebaseapp.com",
+    databaseURL: "https://firebaseio.com",
+    projectId: "pamgarh-brs",
+    storageBucket: "pamgarh-brs.firebasestorage.app",
+    messagingSenderId: "979289012773",
+    appId: "1:979289012773:web:701867e88b377d6d4e5dcc"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const dbRef = ref(db, 'pamgarh_cashbook_data');
+  let isRemoteUpdate = false;
+
+  window.checkAppLogin = function(e) {
+    e.preventDefault();
+    const val = document.getElementById('appPwdInput').value;
+    if (val === 'Riyan5497@#') {
+      sessionStorage.setItem('pamgarh_auth', '1');
+      document.getElementById('loginOverlay').style.display = 'none';
+    } else {
+      document.getElementById('appPwdErr').style.display = 'block';
+    }
+  };
+
+  if (sessionStorage.getItem('pamgarh_auth') === '1') {
+    document.getElementById('loginOverlay').style.display = 'none';
+  }
+
+  const origPersist = window.persistState;
+  window.persistState = function() {
+    if (typeof origPersist === 'function') origPersist();
+    if (!isRemoteUpdate) {
+      set(dbRef, state).then(() => {
+        const ft = document.querySelector('.app-footer');
+        if (ft) ft.innerHTML = 'कार्यालय नगर पंचायत पामगढ़ • जिला - जांजगीर-चांपा (छ.ग.) • 🟢 क्लाउड लाइव सिंक सक्षम (02 PC Sync)';
+      }).catch(err => console.error('Cloud save error:', err));
+    }
+  };
+
+  onValue(dbRef, (snapshot) => {
+    const cloudData = snapshot.val();
+    if (cloudData && typeof cloudData === 'object') {
+      isRemoteUpdate = true;
+      state.banks = Array.isArray(cloudData.banks) && cloudData.banks.length ? cloudData.banks : state.banks;
+      state.schemes = Array.isArray(cloudData.schemes) && cloudData.schemes.length ? cloudData.schemes : state.schemes;
+      state.entries = Array.isArray(cloudData.entries) ? cloudData.entries : [];
+      state.passbooks = cloudData.passbooks || {};
+      if (cloudData.selectedFy) state.selectedFy = String(cloudData.selectedFy);
+      if (typeof origPersist === 'function') origPersist();
+      syncFySelector();
+      syncDropdowns();
+      renderAll();
+      isRemoteUpdate = false;
+      const ft = document.querySelector('.app-footer');
+      if (ft) ft.innerHTML = 'कार्यालय नगर पंचायत पामगढ़ • जिला - जांजगीर-चांपा (छ.ग.) • 🟢 क्लाउड लाइव सिंक सक्षम (02 PC Sync)';
+    } else {
+      set(dbRef, state);
+    }
+  });
+</script></body>
 </html>
