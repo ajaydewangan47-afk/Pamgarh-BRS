@@ -2722,70 +2722,78 @@
     renderAll();
   })();
 </script>
-<!-- Strict Single Active Session Block per Operator (Until Logout) -->
+<!-- Bulletproof Single Active Session Block -->
 <script>
-  (function initStrictSessionBlock() {
-    var sessionToken = sessionStorage.getItem('pamgarh_token') || ('tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
-    sessionStorage.setItem('pamgarh_token', sessionToken);
+  (function() {
+    var tabId = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    var loginForm = document.querySelector('#loginOverlay form');
 
-    function getSessionRef(uid) {
-      return firebase.database().ref('pamgarh_active_sessions/' + uid);
+    if (loginForm) {
+      loginForm.onsubmit = function(e) {
+        e.preventDefault();
+        var uid = document.getElementById('appUserInput').value.trim();
+        var pwd = document.getElementById('appPwdInput').value.trim();
+        var errEl = document.getElementById('appPwdErr');
+        var btn = loginForm.querySelector('button[type="submit"]');
+        var validUsers = ['Operator1', 'Operator2'];
+
+        if (!validUsers.includes(uid) || pwd !== 'Riyan5497@#') {
+          errEl.textContent = '❌ गलत Login ID या पासवर्ड! कृपया सही विवरण दर्ज करें।';
+          errEl.style.display = 'block';
+          return false;
+        }
+
+        if (typeof firebase === 'undefined' || !firebase.apps.length) {
+          errEl.textContent = '⏳ सर्वर से कनेक्ट हो रहा है, 2 सेकंड बाद पुनः क्लिक करें...';
+          errEl.style.display = 'block';
+          return false;
+        }
+
+        btn.disabled = true;
+        btn.textContent = '⏳ जांच हो रही है...';
+        errEl.style.display = 'none';
+
+        var sRef = firebase.database().ref('pamgarh_active_sessions/' + uid);
+        sRef.once('value').then(function(snap) {
+          var active = snap.val();
+          if (active && active.tabId && active.tabId !== tabId) {
+            btn.disabled = false;
+            btn.textContent = '🔓 पोर्टल में प्रवेश करें';
+            errEl.textContent = '🚫 ' + uid + ' पहले से दूसरे कंप्यूटर पर लॉगिन है! जब तक वहां से Logout नहीं किया जाता, यहां लॉगिन पूरी तरह ब्लॉक है।';
+            errEl.style.display = 'block';
+          } else {
+            sRef.set({ tabId: tabId, time: Date.now() }).then(function() {
+              sRef.onDisconnect().remove();
+              sessionStorage.setItem('pamgarh_auth', '1');
+              sessionStorage.setItem('pamgarh_user', uid);
+              sessionStorage.setItem('pamgarh_tab_id', tabId);
+              document.getElementById('loginOverlay').style.display = 'none';
+              if (typeof updateOperatorUI === 'function') updateOperatorUI(uid);
+              if (typeof showBanner === 'function') showBanner('🎉 Welcome Pamgarh Accounting Work (' + uid + ')', false);
+              btn.disabled = false;
+              btn.textContent = '🔓 पोर्टल में प्रवेश करें';
+            });
+          }
+        }).catch(function(err) {
+          btn.disabled = false;
+          btn.textContent = '🔓 पोर्टल में प्रवेश करें';
+          errEl.textContent = '⚠️ नेटवर्क त्रुटि: ' + err.message;
+          errEl.style.display = 'block';
+        });
+
+        return false;
+      };
     }
 
-    // 1. लॉगिन को सख्त ब्लॉक जांच के साथ बदलना (बिना किसी टाइम-आउट के)
-    var origLogin = window.checkAppLogin;
-    window.checkAppLogin = function(e) {
-      if (e) e.preventDefault();
-      var uid = document.getElementById('appUserInput').value.trim();
-      var val = document.getElementById('appPwdInput').value.trim();
-      var errEl = document.getElementById('appPwdErr');
-      var validUsers = ['Operator1', 'Operator2'];
-
-      if (!validUsers.includes(uid) || val !== 'Riyan5497@#') {
-        errEl.textContent = '❌ गलत Login ID या पासवर्ड! कृपया सही विवरण दर्ज करें।';
-        errEl.style.display = 'block';
-        return false;
-      }
-
-      if (typeof firebase === 'undefined' || !firebase.apps.length) {
-        return origLogin(e);
-      }
-
-      var sRef = getSessionRef(uid);
-      sRef.once('value').then(function(snap) {
-        var active = snap.val();
-        // जब तक active मौजूद है और टोकन अलग है, तब तक पूरी तरह ब्लॉक रखें
-        if (active && active.token && active.token !== sessionToken) {
-          errEl.textContent = '🚫 ' + uid + ' पहले से दूसरे कंप्यूटर पर लॉगिन है! जब तक वहां से Logout नहीं किया जाता, यहां लॉगिन ब्लॉक है।';
-          errEl.style.display = 'block';
-        } else {
-          // नया सेशन लॉक सेट करें और ब्राउज़र/टैब बंद होने पर स्वतः हटाने का नियम लगाएं
-          sRef.set({ token: sessionToken, loggedInAt: Date.now() });
-          sRef.onDisconnect().remove();
-          origLogin(e);
-        }
-      });
-      return false;
-    };
-
-    // 2. यदि पेज रिफ्रेश हो और यूज़र पहले से लॉगिन हो, तो लॉक बरकरार रखें
-    setTimeout(function() {
-      var uid = sessionStorage.getItem('pamgarh_user');
-      if (sessionStorage.getItem('pamgarh_auth') === '1' && uid && typeof firebase !== 'undefined' && firebase.apps.length) {
-        var sRef = getSessionRef(uid);
-        sRef.set({ token: sessionToken, loggedInAt: Date.now() });
-        sRef.onDisconnect().remove();
-      }
-    }, 1500);
-
-    // 3. लॉगआउट बटन दबाने पर ही क्लाउड लॉक हटाना
-    var origLock = window.lockApp;
+    // लॉगआउट करने पर सर्वर से लॉक हटाना
+    var oldLock = window.lockApp;
     window.lockApp = function() {
       var uid = sessionStorage.getItem('pamgarh_user');
       if (uid && typeof firebase !== 'undefined' && firebase.apps.length) {
-        getSessionRef(uid).remove();
+        firebase.database().ref('pamgarh_active_sessions/' + uid).remove();
       }
-      if (typeof origLock === 'function') origLock();
+      sessionStorage.removeItem('pamgarh_tab_id');
+      if (typeof oldLock === 'function') oldLock();
     };
   })();
 </script>
