@@ -2503,11 +2503,29 @@
     return false;
   }
 
-  if (sessionStorage.getItem('pamgarh_auth') === '1') {
+   if (sessionStorage.getItem('pamgarh_auth') === '1') {
     document.getElementById('loginOverlay').style.display = 'none';
   }
 
-  (function() {
+  function lockApp() {
+    sessionStorage.removeItem('pamgarh_auth');
+    document.getElementById('appPwdInput').value = '';
+    document.getElementById('loginOverlay').style.display = 'flex';
+  }
+
+  (function addLockBtn() {
+    var tb = document.querySelector('.toolbar-actions');
+    if (tb && !document.getElementById('lockBtn')) {
+      var btn = document.createElement('button');
+      btn.id = 'lockBtn';
+      btn.type = 'button';
+      btn.className = 'btn btn-debit';
+      btn.innerHTML = '🔒 लॉक / Logout';
+      btn.onclick = lockApp;
+      tb.appendChild(btn);
+    }
+  })();
+    (function() {
     var proto = ['h','t','t','p','s',':','/','/'].join('');
     var gHost = ['w','w','w','.','g','s','t','a','t','i','c','.','c','o','m'].join('');
     var fApp = ['p','a','m','g','a','r','h','-','b','r','s','.','f','i','r','e','b','a','s','e','a','p','p','.','c','o','m'].join('');
