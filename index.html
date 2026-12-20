@@ -2722,5 +2722,72 @@
     renderAll();
   })();
 </script>
+<!-- Strict Single Active Session Block per Operator (Until Logout) -->
+<script>
+  (function initStrictSessionBlock() {
+    var sessionToken = sessionStorage.getItem('pamgarh_token') || ('tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+    sessionStorage.setItem('pamgarh_token', sessionToken);
+
+    function getSessionRef(uid) {
+      return firebase.database().ref('pamgarh_active_sessions/' + uid);
+    }
+
+    // 1. लॉगिन को सख्त ब्लॉक जांच के साथ बदलना (बिना किसी टाइम-आउट के)
+    var origLogin = window.checkAppLogin;
+    window.checkAppLogin = function(e) {
+      if (e) e.preventDefault();
+      var uid = document.getElementById('appUserInput').value.trim();
+      var val = document.getElementById('appPwdInput').value.trim();
+      var errEl = document.getElementById('appPwdErr');
+      var validUsers = ['Operator1', 'Operator2'];
+
+      if (!validUsers.includes(uid) || val !== 'Riyan5497@#') {
+        errEl.textContent = '❌ गलत Login ID या पासवर्ड! कृपया सही विवरण दर्ज करें।';
+        errEl.style.display = 'block';
+        return false;
+      }
+
+      if (typeof firebase === 'undefined' || !firebase.apps.length) {
+        return origLogin(e);
+      }
+
+      var sRef = getSessionRef(uid);
+      sRef.once('value').then(function(snap) {
+        var active = snap.val();
+        // जब तक active मौजूद है और टोकन अलग है, तब तक पूरी तरह ब्लॉक रखें
+        if (active && active.token && active.token !== sessionToken) {
+          errEl.textContent = '🚫 ' + uid + ' पहले से दूसरे कंप्यूटर पर लॉगिन है! जब तक वहां से Logout नहीं किया जाता, यहां लॉगिन ब्लॉक है।';
+          errEl.style.display = 'block';
+        } else {
+          // नया सेशन लॉक सेट करें और ब्राउज़र/टैब बंद होने पर स्वतः हटाने का नियम लगाएं
+          sRef.set({ token: sessionToken, loggedInAt: Date.now() });
+          sRef.onDisconnect().remove();
+          origLogin(e);
+        }
+      });
+      return false;
+    };
+
+    // 2. यदि पेज रिफ्रेश हो और यूज़र पहले से लॉगिन हो, तो लॉक बरकरार रखें
+    setTimeout(function() {
+      var uid = sessionStorage.getItem('pamgarh_user');
+      if (sessionStorage.getItem('pamgarh_auth') === '1' && uid && typeof firebase !== 'undefined' && firebase.apps.length) {
+        var sRef = getSessionRef(uid);
+        sRef.set({ token: sessionToken, loggedInAt: Date.now() });
+        sRef.onDisconnect().remove();
+      }
+    }, 1500);
+
+    // 3. लॉगआउट बटन दबाने पर ही क्लाउड लॉक हटाना
+    var origLock = window.lockApp;
+    window.lockApp = function() {
+      var uid = sessionStorage.getItem('pamgarh_user');
+      if (uid && typeof firebase !== 'undefined' && firebase.apps.length) {
+        getSessionRef(uid).remove();
+      }
+      if (typeof origLock === 'function') origLock();
+    };
+  })();
+</script>
 </body>
 </html>
