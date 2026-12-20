@@ -2630,5 +2630,97 @@
     });
   })();
 </script>
+<!-- Operator Audit Trail & 1-Click Payment/Receipt Voucher Print -->
+<script>
+  (function initAuditAndVoucher() {
+    var origSave = window.saveEntry;
+    window.saveEntry = function(ev) {
+      var op = sessionStorage.getItem('pamgarh_user') || 'Operator';
+      var now = new Date().toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      var beforeLen = state.entries.length;
+      if (typeof origSave === 'function') origSave(ev);
+      if (state.entries.length >= beforeLen && state.entries.length > 0) {
+        var editId = document.getElementById('editEntryId').value;
+        var target = editId ? state.entries.find(function(x) { return x.id === editId; }) : state.entries[state.entries.length - 1];
+        if (target && !target.auditInfo) {
+          target.auditInfo = op + ' (' + now + ')';
+          persistState();
+          renderAll();
+        }
+      }
+    };
+
+    window.printSingleVoucher = function(id) {
+      var item = state.entries.find(function(e) { return e.id === id; });
+      if (!item) return;
+      var isCr = ['Opening Balance', 'Grant Receipt', 'Own Revenue', 'Bank Interest'].indexOf(item.type) !== -1;
+      var title = isCr ? 'प्राप्ति वाउचर (RECEIPT VOUCHER)' : 'भुगतान वाउचर (PAYMENT VOUCHER)';
+      var win = window.open('', '_blank', 'width=800,height=650');
+      win.document.write('<html><head><title>' + title + '</title><style>' +
+        'body{font-family:"Segoe UI","Noto Sans Devanagari",sans-serif;padding:24px;color:#0f172a;}' +
+        '.box{border:2px solid #1b365d;border-radius:10px;padding:22px;max-width:720px;margin:auto;}' +
+        '.hdr{text-align:center;border-bottom:2px solid #1b365d;padding-bottom:10px;margin-bottom:14px;}' +
+        '.hdr h2{margin:0;color:#1b365d;font-size:20px;} .hdr p{margin:3px 0;font-size:13px;color:#334155;}' +
+        '.vtag{display:inline-block;background:#1b365d;color:#fff;padding:4px 14px;border-radius:6px;font-weight:700;font-size:13px;margin-top:6px;}' +
+        'table{width:100%;border-collapse:collapse;margin-top:12px;} td{border:1px solid #cbd5e1;padding:9px 11px;font-size:13.5px;}' +
+        '.lbl{font-weight:700;background:#f8fafc;width:34%;color:#1b365d;}' +
+        '.amt{font-size:17px;font-weight:800;color:' + (isCr ? '#15803d' : '#b91c1c') + ';}' +
+        '.signs{display:flex;justify-content:space-between;margin-top:55px;padding:0 16px;}' +
+        '.sbox{border-top:1.5px solid #0f172a;width:210px;text-align:center;padding-top:6px;font-size:12.5px;font-weight:700;}' +
+        '.meta{margin-top:14px;font-size:11px;color:#64748b;text-align:right;}' +
+        '</style></head><body><div class="box">' +
+        '<div class="hdr"><h2>कार्यालय नगर पंचायत पामगढ़</h2><p>जिला - जांजगीर-चांपा (छ.ग.)</p><div class="vtag">' + title + '</div></div>' +
+        '<table>' +
+        '<tr><td class="lbl">प्रविष्टि दिनांक (Date)</td><td>' + formatDate(item.date) + '</td></tr>' +
+        '<tr><td class="lbl">लेन-देन प्रकार (Type)</td><td>' + escapeHtml(item.type) + '</td></tr>' +
+        '<tr><td class="lbl">संदर्भ क्रमांक व दिनांक</td><td>' + escapeHtml(item.refNo || '-') + ' (दिनांक: ' + formatDate(item.refDate || item.date) + ')</td></tr>' +
+        '<tr><td class="lbl">बैंक खाता (Bank Account)</td><td>' + escapeHtml(item.bank) + '</td></tr>' +
+        '<tr><td class="lbl">योजना / अनुदान मद</td><td>' + escapeHtml(item.scheme) + '</td></tr>' +
+        '<tr><td class="lbl">विवरण / कार्य / पार्टी</td><td>' + escapeHtml(item.particulars) + '</td></tr>' +
+        '<tr><td class="lbl">राशि (Amount)</td><td class="amt">' + formatINR(item.amount) + '</td></tr>' +
+        '<tr><td class="lbl">स्थिति (Status)</td><td>' + escapeHtml(item.status) + '</td></tr>' +
+        '</table>' +
+        '<div class="signs"><div class="sbox">लेखापाल (Accountant)<br/>नगर पंचायत पामगढ़</div><div class="sbox">मुख्य नगरपालिका अधिकारी (CMO)<br/>नगर पंचायत पामगढ़</div></div>' +
+        '<div class="meta">प्रविष्टि रिकॉर्ड: ' + escapeHtml(item.auditInfo || 'System') + '</div>' +
+        '</div><script>window.onload=function(){window.print();};<\/script></body></html>');
+      win.document.close();
+    };
+
+    var origRender = window.renderRegisterTable;
+    window.renderRegisterTable = function(enriched) {
+      if (typeof origRender === 'function') origRender(enriched);
+      var rows = document.querySelectorAll('#registerBody tr');
+      rows.forEach(function(tr) {
+        var editBtn = tr.querySelector('button[onclick^="editEntry"]');
+        if (editBtn) {
+          var m = editBtn.getAttribute('onclick').match(/'([^']+)'/);
+          if (m && m[1]) {
+            var id = m[1];
+            var item = state.entries.find(function(e) { return e.id === id; });
+            if (item && item.auditInfo && tr.cells[7] && !tr.cells[7].querySelector('.op-tag')) {
+              var tag = document.createElement('div');
+              tag.className = 'op-tag';
+              tag.style.cssText = 'font-size:10.5px;color:#475569;margin-top:2px;';
+              tag.textContent = '✍️ ' + item.auditInfo;
+              tr.cells[7].appendChild(tag);
+            }
+            var actionTd = tr.lastElementChild;
+            if (actionTd && !actionTd.querySelector('.vch-btn')) {
+              var vBtn = document.createElement('button');
+              vBtn.type = 'button';
+              vBtn.className = 'btn btn-sm vch-btn';
+              vBtn.style.marginLeft = '4px';
+              vBtn.title = 'वाउचर प्रिंट करें';
+              vBtn.textContent = '🧾';
+              vBtn.onclick = function() { printSingleVoucher(id); };
+              actionTd.appendChild(vBtn);
+            }
+          }
+        }
+      });
+    };
+    renderAll();
+  })();
+</script>
 </body>
 </html>
