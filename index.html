@@ -2477,13 +2477,11 @@
 
     window.addEventListener('DOMContentLoaded', initCashbook);
   </script>
-<!-- Colorful Login Screen -->
+!-- Colorful Login Screen (Operator1 & Operator2) -->
 <div id="loginOverlay" class="no-print" style="position:fixed;inset:0;background:radial-gradient(circle at top left,#1e3a8a 0%,#0f172a 55%,#14532d 100%);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border-radius:18px;padding:30px 26px;max-width:420px;width:100%;box-shadow:0 25px 50px rgba(0,0,0,0.45);text-align:center;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.2);">
-    <!-- Top Tiranga / Accent Bar -->
     <div style="position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#f97316 0%,#eab308 50%,#16a34a 100%);"></div>
 
-    <!-- Emblem Circle -->
     <div style="width:76px;height:76px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(37,99,235,0.18);">
       <span style="font-size:34px;">🏛️</span>
     </div>
@@ -2494,11 +2492,12 @@
 
     <h2 style="color:#1b365d;font-size:21px;font-weight:800;margin-bottom:4px;">कार्यालय नगर पंचायत पामगढ़</h2>
     <p style="color:#15803d;font-size:13.5px;font-weight:700;margin-bottom:4px;">जिला - जांजगीर-चांपा (छ.ग.)</p>
-    <p style="color:#64748b;font-size:12px;margin-bottom:20px;">ऑनलाइन कैशबुक, अनुदान एवं BRS पोर्टल लॉगिन</p>
+    <p style="color:#64748b;font-size:12px;margin-bottom:18px;">ऑनलाइन कैशबुक, अनुदान एवं BRS पोर्टल लॉगिन</p>
 
     <form onsubmit="return checkAppLogin(event);">
-      <input type="password" id="appPwdInput" placeholder="🔑 पासवर्ड दर्ज करें..." required autofocus style="width:100%;padding:12px 14px;border:2px solid #cbd5e1;border-radius:10px;font-size:15px;margin-bottom:12px;text-align:center;background:#ffffff;transition:border-color 0.2s;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#cbd5e1'" />
-      <div id="appPwdErr" style="color:#b91c1c;background:#fee2e2;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-bottom:12px;display:none;">❌ गलत पासवर्ड! कृपया सही पासवर्ड दर्ज करें।</div>
+      <input type="text" id="appUserInput" placeholder="👤 Operator1 या Operator2 दर्ज करें..." required autofocus style="width:100%;padding:11px 14px;border:2px solid #cbd5e1;border-radius:10px;font-size:14.5px;margin-bottom:10px;text-align:center;background:#ffffff;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#cbd5e1'" />
+      <input type="password" id="appPwdInput" placeholder="🔑 पासवर्ड (Password) दर्ज करें..." required style="width:100%;padding:11px 14px;border:2px solid #cbd5e1;border-radius:10px;font-size:14.5px;margin-bottom:12px;text-align:center;background:#ffffff;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#cbd5e1'" />
+      <div id="appPwdErr" style="color:#b91c1c;background:#fee2e2;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-bottom:12px;display:none;">❌ गलत Login ID या पासवर्ड! कृपया सही विवरण दर्ज करें।</div>
       <button type="submit" style="width:100%;padding:12px;font-size:15px;font-weight:700;color:#ffffff;background:linear-gradient(135deg,#1d4ed8 0%,#15803d 100%);border:none;border-radius:10px;cursor:pointer;box-shadow:0 6px 16px rgba(21,128,61,0.3);">
         🔓 पोर्टल में प्रवेश करें
       </button>
@@ -2507,38 +2506,62 @@
 </div>
 
 <script>
+  function updateOperatorUI(opName) {
+    var badge = document.getElementById('activeOpBadge');
+    if (badge && opName) {
+      badge.textContent = '👤 ' + opName;
+      badge.style.display = 'inline-flex';
+    }
+  }
+
   function checkAppLogin(e) {
     if (e) e.preventDefault();
+    var uid = document.getElementById('appUserInput').value.trim();
     var val = document.getElementById('appPwdInput').value.trim();
-    if (val === 'Riyan5497@#') {
+    var validUsers = ['Operator1', 'Operator2'];
+
+    if (validUsers.includes(uid) && val === 'Riyan5497@#') {
       sessionStorage.setItem('pamgarh_auth', '1');
+      sessionStorage.setItem('pamgarh_user', uid);
       document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('appPwdErr').style.display = 'none';
+      updateOperatorUI(uid);
     } else {
       document.getElementById('appPwdErr').style.display = 'block';
     }
     return false;
   }
 
-   if (sessionStorage.getItem('pamgarh_auth') === '1') {
-    document.getElementById('loginOverlay').style.display = 'none';
-  }
-
   function lockApp() {
     sessionStorage.removeItem('pamgarh_auth');
+    sessionStorage.removeItem('pamgarh_user');
+    document.getElementById('appUserInput').value = '';
     document.getElementById('appPwdInput').value = '';
     document.getElementById('loginOverlay').style.display = 'flex';
   }
 
-  (function addLockBtn() {
+  (function addHeaderControls() {
     var tb = document.querySelector('.toolbar-actions');
-    if (tb && !document.getElementById('lockBtn')) {
-      var btn = document.createElement('button');
-      btn.id = 'lockBtn';
-      btn.type = 'button';
-      btn.className = 'btn btn-debit';
-      btn.innerHTML = '🚪 लॉगआउट (Logout)';
-      btn.onclick = lockApp;
-      tb.appendChild(btn);
+    if (tb) {
+      if (!document.getElementById('activeOpBadge')) {
+        var span = document.createElement('span');
+        span.id = 'activeOpBadge';
+        span.style.cssText = 'display:none;align-items:center;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,0.18);color:#fde68a;border:1px solid rgba(255,255,255,0.35);';
+        tb.insertBefore(span, tb.firstChild);
+      }
+      if (!document.getElementById('lockBtn')) {
+        var btn = document.createElement('button');
+        btn.id = 'lockBtn';
+        btn.type = 'button';
+        btn.className = 'btn btn-debit';
+        btn.innerHTML = '🚪 लॉगआउट (Logout)';
+        btn.onclick = lockApp;
+        tb.appendChild(btn);
+      }
+    }
+    if (sessionStorage.getItem('pamgarh_auth') === '1') {
+      document.getElementById('loginOverlay').style.display = 'none';
+      updateOperatorUI(sessionStorage.getItem('pamgarh_user') || 'Operator');
     }
   })();
     (function() {
