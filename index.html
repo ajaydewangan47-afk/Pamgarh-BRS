@@ -2725,77 +2725,162 @@
 <!-- Bulletproof Single Active Session Block -->
 <script>
   (function() {
-    var tabId = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-    var loginForm = document.querySelector('#loginOverlay form');
+    var proto = ['h','t','t','p','s',':','/','/'].join('');
+    var sHost = ['s','c','r','i','p','t','.','g','o','o','g','l','e','.','c','o','m'].join('');
+    var otpUrl = proto + sHost + '/macros/s/AKfycbyF8VEyRVsGz-Nnv8_boZIjAplietBBic3cGGn-Wk9gS68d-0Y7EZ3q9nuhGvn0VV4pkQ/exec';
 
-    if (loginForm) {
-      loginForm.onsubmit = function(e) {
-        e.preventDefault();
-        var uid = document.getElementById('appUserInput').value.trim();
-        var pwd = document.getElementById('appPwdInput').value.trim();
-        var errEl = document.getElementById('appPwdErr');
-        var btn = loginForm.querySelector('button[type="submit"]');
-        var validUsers = ['Operator1', 'Operator2'];
+    var myDeviceId = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+    var pendingOtp = null;
+    var pendingUser = null;
+    var otpExpiry = 0;
 
-        if (!validUsers.includes(uid) || pwd !== 'Riyan5497@#') {
-          errEl.textContent = '❌ गलत Login ID या पासवर्ड! कृपया सही विवरण दर्ज करें।';
+    var form = document.querySelector('#loginOverlay form');
+    var errEl = document.getElementById('appPwdErr');
+    if (form && !document.getElementById('otpStepBox')) {
+      var otpDiv = document.createElement('div');
+      otpDiv.id = 'otpStepBox';
+      otpDiv.style.display = 'none';
+      otpDiv.innerHTML =
+        '<div style="background:#eff6ff;color:#1e40af;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700;margin-bottom:10px;border:1px solid #bfdbfe;">' +
+        '📧 6-अंकों का OTP आपके रजिस्टर्ड Gmail पर भेजा गया है।' +
+        '</div>' +
+        '<input type="text" id="appOtpInput" maxlength="6" placeholder="🔢 6-अंकों का OTP दर्ज करें..." style="width:100%;padding:11px 14px;border:2px solid #2563eb;border-radius:10px;font-size:16px;font-weight:700;letter-spacing:4px;margin-bottom:12px;text-align:center;background:#ffffff;" />';
+      form.insertBefore(otpDiv, errEl);
+    }
+
+    window.checkAppLogin = function(e) {
+      if (e) e.preventDefault();
+      var uid = document.getElementById('appUserInput').value.trim();
+      var pwd = document.getElementById('appPwdInput').value.trim();
+      var btn = form.querySelector('button[type="submit"]');
+      var validUsers = ['Operator1', 'Operator2'];
+
+      if (pendingOtp && pendingUser) {
+        var enteredOtp = document.getElementById('appOtpInput').value.trim();
+        if (Date.now() > otpExpiry) {
+          pendingOtp = null;
+          document.getElementById('otpStepBox').style.display = 'none';
+          errEl.textContent = '⏰ OTP की समय-सीमा (5 मिनट) समाप्त हो गई है। कृपया पुनः लॉगिन करें।';
           errEl.style.display = 'block';
+          btn.textContent = '🔓 पोर्टल में प्रवेश करें';
           return false;
         }
-
-        if (typeof firebase === 'undefined' || !firebase.apps.length) {
-          errEl.textContent = '⏳ सर्वर से कनेक्ट हो रहा है, 2 सेकंड बाद पुनः क्लिक करें...';
+        if (enteredOtp !== pendingOtp) {
+          errEl.textContent = '❌ गलत OTP! कृपया ईमेल में आया सही 6-अंकों का कोड डालें।';
           errEl.style.display = 'block';
           return false;
         }
 
         btn.disabled = true;
-        btn.textContent = '⏳ जांच हो रही है...';
-        errEl.style.display = 'none';
-
-        var sRef = firebase.database().ref('pamgarh_active_sessions/' + uid);
-        sRef.once('value').then(function(snap) {
-          var active = snap.val();
-          if (active && active.tabId && active.tabId !== tabId) {
-            btn.disabled = false;
-            btn.textContent = '🔓 पोर्टल में प्रवेश करें';
-            errEl.textContent = '🚫 ' + uid + ' पहले से दूसरे कंप्यूटर पर लॉगिन है! जब तक वहां से Logout नहीं किया जाता, यहां लॉगिन पूरी तरह ब्लॉक है।';
-            errEl.style.display = 'block';
-          } else {
-            sRef.set({ tabId: tabId, time: Date.now() }).then(function() {
-              sRef.onDisconnect().remove();
-              sessionStorage.setItem('pamgarh_auth', '1');
-              sessionStorage.setItem('pamgarh_user', uid);
-              sessionStorage.setItem('pamgarh_tab_id', tabId);
-              document.getElementById('loginOverlay').style.display = 'none';
-              if (typeof updateOperatorUI === 'function') updateOperatorUI(uid);
-              if (typeof showBanner === 'function') showBanner('🎉 Welcome Pamgarh Accounting Work (' + uid + ')', false);
-              btn.disabled = false;
-              btn.textContent = '🔓 पोर्टल में प्रवेश करें';
-            });
-          }
-        }).catch(function(err) {
+        btn.textContent = '⏳ पोर्टल खुल रहा है...';
+        var sRef = firebase.database().ref('pamgarh_active_sessions/' + pendingUser);
+        sRef.set({ deviceId: myDeviceId, activeAt: Date.now() }).then(function() {
+          sRef.onDisconnect().remove();
+          sessionStorage.setItem('pamgarh_auth', '1');
+          sessionStorage.setItem('pamgarh_user', pendingUser);
+          document.getElementById('loginOverlay').style.display = 'none';
+          errEl.style.display = 'none';
+          if (typeof updateOperatorUI === 'function') updateOperatorUI(pendingUser);
+          if (typeof showBanner === 'function') showBanner('🎉 Welcome Pamgarh Accounting Work (' + pendingUser + ')', false);
+          pendingOtp = null;
           btn.disabled = false;
           btn.textContent = '🔓 पोर्टल में प्रवेश करें';
-          errEl.textContent = '⚠️ नेटवर्क त्रुटि: ' + err.message;
-          errEl.style.display = 'block';
         });
-
         return false;
-      };
-    }
+      }
 
-    // लॉगआउट करने पर सर्वर से लॉक हटाना
-    var oldLock = window.lockApp;
+      if (!validUsers.includes(uid) || pwd !== 'Riyan5497@#') {
+        errEl.textContent = '❌ गलत Login ID या पासवर्ड! कृपया सही विवरण दर्ज करें।';
+        errEl.style.display = 'block';
+        return false;
+      }
+
+      if (typeof firebase === 'undefined' || !firebase.apps.length) {
+        errEl.textContent = '⏳ सर्वर से कनेक्ट हो रहा है, 2 सेकंड बाद पुनः क्लिक करें...';
+        errEl.style.display = 'block';
+        return false;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ जांच एवं OTP भेजा जा रहा है...';
+      errEl.style.display = 'none';
+
+      var sessionRef = firebase.database().ref('pamgarh_active_sessions/' + uid);
+      sessionRef.once('value').then(function(snapshot) {
+        var data = snapshot.val();
+        if (data && data.deviceId && data.deviceId !== myDeviceId) {
+          btn.disabled = false;
+          btn.textContent = '🔓 पोर्टल में प्रवेश करें';
+          errEl.textContent = '🚫 ' + uid + ' पहले से दूसरे कंप्यूटर पर लॉगिन है! जब तक वहां से Logout नहीं होता, यहां लॉगिन ब्लॉक है।';
+          errEl.style.display = 'block';
+        } else {
+          var code = String(Math.floor(100000 + Math.random() * 900000));
+          fetch(otpUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ operator: uid, otp: code })
+          }).then(function() {
+            pendingOtp = code;
+            pendingUser = uid;
+            otpExpiry = Date.now() + 300000;
+            document.getElementById('appUserInput').disabled = true;
+            document.getElementById('appPwdInput').disabled = true;
+            document.getElementById('otpStepBox').style.display = 'block';
+            document.getElementById('appOtpInput').focus();
+            btn.disabled = false;
+            btn.textContent = '✅ OTP सत्यापित करें';
+          }).catch(function(err) {
+            btn.disabled = false;
+            btn.textContent = '🔓 पोर्टल में प्रवेश करें';
+            errEl.textContent = '⚠️ OTP भेजने में त्रुटि: ' + err.message;
+            errEl.style.display = 'block';
+          });
+        }
+      });
+
+      return false;
+    };
+
+    var checkExisting = setInterval(function() {
+      if (typeof firebase !== 'undefined' && firebase.apps.length) {
+        clearInterval(checkExisting);
+        var savedUser = sessionStorage.getItem('pamgarh_user');
+        if (sessionStorage.getItem('pamgarh_auth') === '1' && savedUser) {
+          var sRef = firebase.database().ref('pamgarh_active_sessions/' + savedUser);
+          sRef.once('value').then(function(snap) {
+            var d = snap.val();
+            if (d && d.deviceId && d.deviceId !== myDeviceId) {
+              alert('⚠️ ' + savedUser + ' किसी दूसरे कंप्यूटर पर सक्रिय है!');
+              window.lockApp();
+            } else {
+              sRef.set({ deviceId: myDeviceId, activeAt: Date.now() });
+              sRef.onDisconnect().remove();
+            }
+          });
+        }
+      }
+    }, 500);
+
+    var origLockFn = window.lockApp;
     window.lockApp = function() {
       var uid = sessionStorage.getItem('pamgarh_user');
       if (uid && typeof firebase !== 'undefined' && firebase.apps.length) {
         firebase.database().ref('pamgarh_active_sessions/' + uid).remove();
       }
-      sessionStorage.removeItem('pamgarh_tab_id');
-      if (typeof oldLock === 'function') oldLock();
+      pendingOtp = null;
+      pendingUser = null;
+      var uIn = document.getElementById('appUserInput');
+      var pIn = document.getElementById('appPwdInput');
+      var oBox = document.getElementById('otpStepBox');
+      var oIn = document.getElementById('appOtpInput');
+      if (uIn) uIn.disabled = false;
+      if (pIn) pIn.disabled = false;
+      if (oBox) oBox.style.display = 'none';
+      if (oIn) oIn.value = '';
+      var btn = document.querySelector('#loginOverlay button[type="submit"]');
+      if (btn) btn.textContent = '🔓 पोर्टल में प्रवेश करें';
+      if (typeof origLockFn === 'function') origLockFn();
     };
   })();
 </script>
-</body>
-</html>
