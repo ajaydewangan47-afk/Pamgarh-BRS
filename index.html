@@ -2727,13 +2727,14 @@
   (function() {
     var proto = ['h','t','t','p','s',':','/','/'].join('');
     var sHost = ['s','c','r','i','p','t','.','g','o','o','g','l','e','.','c','o','m'].join('');
-    var otpUrl = proto + sHost + '/macros/s/AKfycbyF8VEyRVsGz-Nnv8_boZIjAplietBBic3cGGn-Wk9gS68d-0Y7EZ3q9nuhGvn0VV4pkQ/exec';
+    var otpBase = proto + sHost + '/macros/s/AKfycbyF8VEyRVsGz-Nnv8_boZIjAplietBBic3cGGn-Wk9gS68d-0Y7EZ3q9nuhGvn0VV4pkQ/exec';
 
     var myDeviceId = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
     var pendingOtp = null;
     var pendingUser = null;
     var otpExpiry = 0;
 
+    // 1. OTP बॉक्स जोड़ना
     var form = document.querySelector('#loginOverlay form');
     var errEl = document.getElementById('appPwdErr');
     if (form && !document.getElementById('otpStepBox')) {
@@ -2742,12 +2743,13 @@
       otpDiv.style.display = 'none';
       otpDiv.innerHTML =
         '<div style="background:#eff6ff;color:#1e40af;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700;margin-bottom:10px;border:1px solid #bfdbfe;">' +
-        '📧 6-अंकों का OTP आपके रजिस्टर्ड Gmail पर भेजा गया है।' +
+        '📧 6-अंकों का OTP आपके Gmail (ajaydewangan47@gmail.com) पर भेजा गया है।' +
         '</div>' +
         '<input type="text" id="appOtpInput" maxlength="6" placeholder="🔢 6-अंकों का OTP दर्ज करें..." style="width:100%;padding:11px 14px;border:2px solid #2563eb;border-radius:10px;font-size:16px;font-weight:700;letter-spacing:4px;margin-bottom:12px;text-align:center;background:#ffffff;" />';
       form.insertBefore(otpDiv, errEl);
     }
 
+    // 2. OTP के साथ लॉगिन
     window.checkAppLogin = function(e) {
       if (e) e.preventDefault();
       var uid = document.getElementById('appUserInput').value.trim();
@@ -2760,13 +2762,13 @@
         if (Date.now() > otpExpiry) {
           pendingOtp = null;
           document.getElementById('otpStepBox').style.display = 'none';
-          errEl.textContent = '⏰ OTP की समय-सीमा (5 मिनट) समाप्त हो गई है। कृपया पुनः लॉगिन करें।';
+          errEl.textContent = '⏰ OTP की समय-सीमा समाप्त हो गई है। कृपया पुनः प्रयास करें।';
           errEl.style.display = 'block';
           btn.textContent = '🔓 पोर्टल में प्रवेश करें';
           return false;
         }
         if (enteredOtp !== pendingOtp) {
-          errEl.textContent = '❌ गलत OTP! कृपया ईमेल में आया सही 6-अंकों का कोड डालें।';
+          errEl.textContent = '❌ गलत OTP! कृपया ईमेल में आया सही कोड डालें।';
           errEl.style.display = 'block';
           return false;
         }
@@ -2790,7 +2792,7 @@
       }
 
       if (!validUsers.includes(uid) || pwd !== 'Riyan5497@#') {
-        errEl.textContent = '❌ गलत Login ID या पासवर्ड! कृपया सही विवरण दर्ज करें।';
+        errEl.textContent = '❌ गलत Login ID या पासवर्ड!';
         errEl.style.display = 'block';
         return false;
       }
@@ -2802,7 +2804,7 @@
       }
 
       btn.disabled = true;
-      btn.textContent = '⏳ जांच एवं OTP भेजा जा रहा है...';
+      btn.textContent = '⏳ OTP भेजा जा रहा है...';
       errEl.style.display = 'none';
 
       var sessionRef = firebase.database().ref('pamgarh_active_sessions/' + uid);
@@ -2811,16 +2813,12 @@
         if (data && data.deviceId && data.deviceId !== myDeviceId) {
           btn.disabled = false;
           btn.textContent = '🔓 पोर्टल में प्रवेश करें';
-          errEl.textContent = '🚫 ' + uid + ' पहले से दूसरे कंप्यूटर पर लॉगिन है! जब तक वहां से Logout नहीं होता, यहां लॉगिन ब्लॉक है।';
+          errEl.textContent = '🚫 ' + uid + ' पहले से दूसरे कंप्यूटर पर लॉगिन है!';
           errEl.style.display = 'block';
         } else {
           var code = String(Math.floor(100000 + Math.random() * 900000));
-          fetch(otpUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ operator: uid, otp: code })
-          }).then(function() {
+          var fullCall = otpBase + '?operator=' + encodeURIComponent(uid) + '&otp=' + encodeURIComponent(code);
+          fetch(fullCall, { mode: 'no-cors' }).then(function() {
             pendingOtp = code;
             pendingUser = uid;
             otpExpiry = Date.now() + 300000;
@@ -2830,37 +2828,11 @@
             document.getElementById('appOtpInput').focus();
             btn.disabled = false;
             btn.textContent = '✅ OTP सत्यापित करें';
-          }).catch(function(err) {
-            btn.disabled = false;
-            btn.textContent = '🔓 पोर्टल में प्रवेश करें';
-            errEl.textContent = '⚠️ OTP भेजने में त्रुटि: ' + err.message;
-            errEl.style.display = 'block';
           });
         }
       });
-
       return false;
     };
-
-    var checkExisting = setInterval(function() {
-      if (typeof firebase !== 'undefined' && firebase.apps.length) {
-        clearInterval(checkExisting);
-        var savedUser = sessionStorage.getItem('pamgarh_user');
-        if (sessionStorage.getItem('pamgarh_auth') === '1' && savedUser) {
-          var sRef = firebase.database().ref('pamgarh_active_sessions/' + savedUser);
-          sRef.once('value').then(function(snap) {
-            var d = snap.val();
-            if (d && d.deviceId && d.deviceId !== myDeviceId) {
-              alert('⚠️ ' + savedUser + ' किसी दूसरे कंप्यूटर पर सक्रिय है!');
-              window.lockApp();
-            } else {
-              sRef.set({ deviceId: myDeviceId, activeAt: Date.now() });
-              sRef.onDisconnect().remove();
-            }
-          });
-        }
-      }
-    }, 500);
 
     var origLockFn = window.lockApp;
     window.lockApp = function() {
@@ -2870,21 +2842,16 @@
       }
       pendingOtp = null;
       pendingUser = null;
-      var uIn = document.getElementById('appUserInput');
-      var pIn = document.getElementById('appPwdInput');
-      var oBox = document.getElementById('otpStepBox');
-      var oIn = document.getElementById('appOtpInput');
-      if (uIn) uIn.disabled = false;
-      if (pIn) pIn.disabled = false;
-      if (oBox) oBox.style.display = 'none';
-      if (oIn) oIn.value = '';
+      if (document.getElementById('appUserInput')) document.getElementById('appUserInput').disabled = false;
+      if (document.getElementById('appPwdInput')) document.getElementById('appPwdInput').disabled = false;
+      if (document.getElementById('otpStepBox')) document.getElementById('otpStepBox').style.display = 'none';
+      if (document.getElementById('appOtpInput')) document.getElementById('appOtpInput').value = '';
       var btn = document.querySelector('#loginOverlay button[type="submit"]');
       if (btn) btn.textContent = '🔓 पोर्टल में प्रवेश करें';
       if (typeof origLockFn === 'function') origLockFn();
     };
-  })();
-<script>
-  (function initMonthlyBrsFilter() {
+
+    // 3. मासिक BRS (Month-wise BRS)
     var brsHead = document.querySelector('#panel-brs .card-head');
     if (brsHead && !document.getElementById('brsMonthSelect')) {
       var wrap = document.createElement('div');
@@ -2894,110 +2861,72 @@
         '<label for="brsMonthSelect" style="margin:0;font-size:12.5px;color:#1b365d;">BRS माह चुनें:</label>' +
         '<select id="brsMonthSelect" style="width:auto;min-width:210px;font-weight:600;"></select>';
       brsHead.appendChild(wrap);
-      document.getElementById('brsMonthSelect').addEventListener('change', function() {
-        renderAll();
-      });
+      document.getElementById('brsMonthSelect').addEventListener('change', function() { renderAll(); });
     }
 
-    function syncBrsMonths() {
+    function fillBrsMonths() {
       var sel = document.getElementById('brsMonthSelect');
       if (!sel) return;
       var prev = sel.value || 'ALL';
-      var fyVal = document.getElementById('fySelect').value;
-      var fyStart = parseInt(fyVal, 10);
+      var fyStart = parseInt(document.getElementById('fySelect').value, 10);
       var ymList = [];
-
       if (!isNaN(fyStart)) {
         for (var m = 4; m <= 12; m++) ymList.push(fyStart + '-' + String(m).padStart(2, '0'));
         for (var m2 = 1; m2 <= 3; m2++) ymList.push((fyStart + 1) + '-' + String(m2).padStart(2, '0'));
-      } else {
-        var s = new Set();
-        state.entries.forEach(function(e) { if (e.date && e.date.length >= 7) s.add(e.date.slice(0, 7)); });
-        ymList = Array.from(s).sort();
       }
-
       sel.innerHTML = '<option value="ALL">संपूर्ण वित्तीय वर्ष (Full FY)</option>' +
         ymList.map(function(ym) {
-          var parts = ym.split('-');
-          var idx = parseInt(parts[1], 10) - 1;
-          return '<option value="' + ym + '">' + (MONTH_HI[idx] || parts[1]) + ' ' + parts[0] + ' (' + (MONTH_EN[idx] || parts[1]) + '-' + parts[0] + ')</option>';
+          var p = ym.split('-');
+          var i = parseInt(p[1], 10) - 1;
+          return '<option value="' + ym + '">' + MONTH_HI[i] + ' ' + p[0] + ' (' + MONTH_EN[i] + '-' + p[0] + ')</option>';
         }).join('');
-
       sel.value = Array.from(sel.options).some(function(o) { return o.value === prev; }) ? prev : 'ALL';
     }
 
     var origSync = window.syncDropdowns;
     window.syncDropdowns = function() {
       if (typeof origSync === 'function') origSync();
-      syncBrsMonths();
+      fillBrsMonths();
     };
 
     window.renderBrsLedgerTable = function(enriched) {
-      syncBrsMonths();
+      fillBrsMonths();
       var tbody = document.getElementById('brsBody');
       var tfoot = document.getElementById('brsFoot');
-      var selectedFy = document.getElementById('fySelect').value;
       var selMonth = document.getElementById('brsMonthSelect') ? document.getElementById('brsMonthSelect').value : 'ALL';
-
-      var cutoffDate = null;
+      var cutoff = null;
       if (selMonth !== 'ALL') {
         var p = selMonth.split('-');
-        var lastDay = new Date(parseInt(p[0], 10), parseInt(p[1], 10), 0).getDate();
-        cutoffDate = selMonth + '-' + String(lastDay).padStart(2, '0');
+        var lastD = new Date(parseInt(p[0], 10), parseInt(p[1], 10), 0).getDate();
+        cutoff = selMonth + '-' + String(lastD).padStart(2, '0');
       } else {
-        var fyStart = parseInt(selectedFy, 10);
-        if (!isNaN(fyStart)) cutoffDate = (fyStart + 1) + '-03-31';
-      }
-
-      var subEl = document.querySelector('#panel-brs .card-sub');
-      if (subEl) {
-        if (selMonth !== 'ALL') {
-          var mp = selMonth.split('-');
-          var mIdx = parseInt(mp[1], 10) - 1;
-          subEl.textContent = 'माह ' + MONTH_HI[mIdx] + ' ' + mp[0] + ' तक का बैंक खातावार रोकड़ बही व पासबुक मिलान विवरण';
-        } else {
-          subEl.textContent = 'रोकड़ बही शेष व अनाहरित चेकों के आधार पर अपेक्षित पासबुक और वास्तविक पासबुक शेष का मिलान';
-        }
+        var fyS = parseInt(document.getElementById('fySelect').value, 10);
+        if (!isNaN(fyS)) cutoff = (fyS + 1) + '-03-31';
       }
 
       var totCb = 0, totUnp = 0, totExp = 0, totAct = 0;
-
       tbody.innerHTML = state.banks.map(function(bank) {
         var items = enriched.filter(function(e) {
-          if (e.bank !== bank || e.status === 'Cancelled') return false;
-          if (cutoffDate && e.date > cutoffDate) return false;
-          return true;
+          return e.bank === bank && e.status !== 'Cancelled' && (!cutoff || e.date <= cutoff);
         });
-
         var cb = 0, unp = 0;
         items.forEach(function(it) {
           cb += (it.credit - it.debit);
-          if (it.status === 'Issued (Unpresented)' && it.debit > 0) {
-            unp += it.debit;
-          }
+          if (it.status === 'Issued (Unpresented)' && it.debit > 0) unp += it.debit;
         });
-
         var expected = cb + unp;
         var pbKey = selMonth === 'ALL' ? bank : (bank + '__' + selMonth);
         var actual = state.passbooks[pbKey] !== undefined ? Number(state.passbooks[pbKey]) : expected;
         var diff = actual - expected;
-
-        totCb += cb;
-        totUnp += unp;
-        totExp += expected;
-        totAct += actual;
+        totCb += cb; totUnp += unp; totExp += expected; totAct += actual;
 
         return '<tr>' +
           '<td><strong>' + escapeHtml(bank) + '</strong></td>' +
           '<td class="text-right tabular bal-col nowrap">' + formatINR(cb) + '</td>' +
           '<td class="text-right tabular nowrap" style="color:#b45309;font-weight:600;">' + formatINR(unp) + '</td>' +
           '<td class="text-right tabular nowrap" style="font-weight:700;color:#1b365d;">' + formatINR(expected) + '</td>' +
-          '<td class="text-right">' +
-            '<input type="number" step="0.01" value="' + actual.toFixed(2) + '" onchange="setActualPassbook(\'' + escapeHtml(pbKey) + '\', this.value)" style="width:145px;text-align:right;font-weight:700;" />' +
-          '</td>' +
-          '<td class="text-right tabular nowrap" style="font-weight:700;color:' + (Math.abs(diff) < 0.01 ? '#15803d' : '#b91c1c') + ';">' +
-            formatINR(diff) +
-          '</td>' +
+          '<td class="text-right"><input type="number" step="0.01" value="' + actual.toFixed(2) + '" onchange="setActualPassbook(\'' + escapeHtml(pbKey) + '\', this.value)" style="width:145px;text-align:right;font-weight:700;" /></td>' +
+          '<td class="text-right tabular nowrap" style="font-weight:700;color:' + (Math.abs(diff) < 0.01 ? '#15803d' : '#b91c1c') + ';">' + formatINR(diff) + '</td>' +
         '</tr>';
       }).join('');
 
@@ -3011,7 +2940,9 @@
       '</tr>';
     };
 
-    syncBrsMonths();
+    fillBrsMonths();
     renderAll();
   })();
 </script>
+</body>
+</html>
