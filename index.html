@@ -2883,4 +2883,135 @@
       if (typeof origLockFn === 'function') origLockFn();
     };
   })();
+<script>
+  (function initMonthlyBrsFilter() {
+    var brsHead = document.querySelector('#panel-brs .card-head');
+    if (brsHead && !document.getElementById('brsMonthSelect')) {
+      var wrap = document.createElement('div');
+      wrap.className = 'no-print';
+      wrap.style.cssText = 'display:flex;align-items:center;gap:8px;';
+      wrap.innerHTML =
+        '<label for="brsMonthSelect" style="margin:0;font-size:12.5px;color:#1b365d;">BRS माह चुनें:</label>' +
+        '<select id="brsMonthSelect" style="width:auto;min-width:210px;font-weight:600;"></select>';
+      brsHead.appendChild(wrap);
+      document.getElementById('brsMonthSelect').addEventListener('change', function() {
+        renderAll();
+      });
+    }
+
+    function syncBrsMonths() {
+      var sel = document.getElementById('brsMonthSelect');
+      if (!sel) return;
+      var prev = sel.value || 'ALL';
+      var fyVal = document.getElementById('fySelect').value;
+      var fyStart = parseInt(fyVal, 10);
+      var ymList = [];
+
+      if (!isNaN(fyStart)) {
+        for (var m = 4; m <= 12; m++) ymList.push(fyStart + '-' + String(m).padStart(2, '0'));
+        for (var m2 = 1; m2 <= 3; m2++) ymList.push((fyStart + 1) + '-' + String(m2).padStart(2, '0'));
+      } else {
+        var s = new Set();
+        state.entries.forEach(function(e) { if (e.date && e.date.length >= 7) s.add(e.date.slice(0, 7)); });
+        ymList = Array.from(s).sort();
+      }
+
+      sel.innerHTML = '<option value="ALL">संपूर्ण वित्तीय वर्ष (Full FY)</option>' +
+        ymList.map(function(ym) {
+          var parts = ym.split('-');
+          var idx = parseInt(parts[1], 10) - 1;
+          return '<option value="' + ym + '">' + (MONTH_HI[idx] || parts[1]) + ' ' + parts[0] + ' (' + (MONTH_EN[idx] || parts[1]) + '-' + parts[0] + ')</option>';
+        }).join('');
+
+      sel.value = Array.from(sel.options).some(function(o) { return o.value === prev; }) ? prev : 'ALL';
+    }
+
+    var origSync = window.syncDropdowns;
+    window.syncDropdowns = function() {
+      if (typeof origSync === 'function') origSync();
+      syncBrsMonths();
+    };
+
+    window.renderBrsLedgerTable = function(enriched) {
+      syncBrsMonths();
+      var tbody = document.getElementById('brsBody');
+      var tfoot = document.getElementById('brsFoot');
+      var selectedFy = document.getElementById('fySelect').value;
+      var selMonth = document.getElementById('brsMonthSelect') ? document.getElementById('brsMonthSelect').value : 'ALL';
+
+      var cutoffDate = null;
+      if (selMonth !== 'ALL') {
+        var p = selMonth.split('-');
+        var lastDay = new Date(parseInt(p[0], 10), parseInt(p[1], 10), 0).getDate();
+        cutoffDate = selMonth + '-' + String(lastDay).padStart(2, '0');
+      } else {
+        var fyStart = parseInt(selectedFy, 10);
+        if (!isNaN(fyStart)) cutoffDate = (fyStart + 1) + '-03-31';
+      }
+
+      var subEl = document.querySelector('#panel-brs .card-sub');
+      if (subEl) {
+        if (selMonth !== 'ALL') {
+          var mp = selMonth.split('-');
+          var mIdx = parseInt(mp[1], 10) - 1;
+          subEl.textContent = 'माह ' + MONTH_HI[mIdx] + ' ' + mp[0] + ' तक का बैंक खातावार रोकड़ बही व पासबुक मिलान विवरण';
+        } else {
+          subEl.textContent = 'रोकड़ बही शेष व अनाहरित चेकों के आधार पर अपेक्षित पासबुक और वास्तविक पासबुक शेष का मिलान';
+        }
+      }
+
+      var totCb = 0, totUnp = 0, totExp = 0, totAct = 0;
+
+      tbody.innerHTML = state.banks.map(function(bank) {
+        var items = enriched.filter(function(e) {
+          if (e.bank !== bank || e.status === 'Cancelled') return false;
+          if (cutoffDate && e.date > cutoffDate) return false;
+          return true;
+        });
+
+        var cb = 0, unp = 0;
+        items.forEach(function(it) {
+          cb += (it.credit - it.debit);
+          if (it.status === 'Issued (Unpresented)' && it.debit > 0) {
+            unp += it.debit;
+          }
+        });
+
+        var expected = cb + unp;
+        var pbKey = selMonth === 'ALL' ? bank : (bank + '__' + selMonth);
+        var actual = state.passbooks[pbKey] !== undefined ? Number(state.passbooks[pbKey]) : expected;
+        var diff = actual - expected;
+
+        totCb += cb;
+        totUnp += unp;
+        totExp += expected;
+        totAct += actual;
+
+        return '<tr>' +
+          '<td><strong>' + escapeHtml(bank) + '</strong></td>' +
+          '<td class="text-right tabular bal-col nowrap">' + formatINR(cb) + '</td>' +
+          '<td class="text-right tabular nowrap" style="color:#b45309;font-weight:600;">' + formatINR(unp) + '</td>' +
+          '<td class="text-right tabular nowrap" style="font-weight:700;color:#1b365d;">' + formatINR(expected) + '</td>' +
+          '<td class="text-right">' +
+            '<input type="number" step="0.01" value="' + actual.toFixed(2) + '" onchange="setActualPassbook(\'' + escapeHtml(pbKey) + '\', this.value)" style="width:145px;text-align:right;font-weight:700;" />' +
+          '</td>' +
+          '<td class="text-right tabular nowrap" style="font-weight:700;color:' + (Math.abs(diff) < 0.01 ? '#15803d' : '#b91c1c') + ';">' +
+            formatINR(diff) +
+          '</td>' +
+        '</tr>';
+      }).join('');
+
+      tfoot.innerHTML = '<tr>' +
+        '<td>समस्त बैंक खातों का योग (Total)</td>' +
+        '<td class="text-right tabular" style="color:#1b365d;">' + formatINR(totCb) + '</td>' +
+        '<td class="text-right tabular" style="color:#b45309;">' + formatINR(totUnp) + '</td>' +
+        '<td class="text-right tabular">' + formatINR(totExp) + '</td>' +
+        '<td class="text-right tabular">' + formatINR(totAct) + '</td>' +
+        '<td class="text-right tabular">' + formatINR(totAct - totExp) + '</td>' +
+      '</tr>';
+    };
+
+    syncBrsMonths();
+    renderAll();
+  })();
 </script>
